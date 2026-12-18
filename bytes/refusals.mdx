@@ -8,14 +8,14 @@ Every refusal, from the node or from a program, at the door or in a receipt, is 
 | Reason | What to do |
 | --- | --- |
 | `unknown_program` | Nothing runs under that name on this network |
-| `protocol` | The bytes do not read as that program's op or question |
+| `protocol` | The request's own bytes do not read: fix how the request is written |
 | `anchor` | The frame's anchor is too old, or not a block of this chain. Read status and sign again |
 | `duplicate` | This exact frame was already taken. Its first sending stands |
 | `not_found` | Name a thing that exists |
 | `already_exists` | It is already there. Treat the making as done, or use another name |
 | `stale` | What was sent is behind the program. Read again and retry |
 | `wrong_state` | The thing exists but is in a state that refuses this. Change its state first |
-| `invalid_input` | Fix the request. Sending it again unchanged never works |
+| `invalid_input` | Fix the request. Sending it again unchanged never works. A payload that is not one of the program's ops or questions is refused this way |
 | `capacity` | A count or size limit is hit. Send less |
 | `not_yet` | Wait. The same request works after the point the sentence names |
 | `exhausted` | Permanent. It can never be done again |
