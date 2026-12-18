@@ -56,6 +56,30 @@ The port a linked network's agents send to keeps the name the network was founde
 
 Each of these commands ends by running `ROOT/check` when the network's folder holds one. It's an executable that whoever runs the network keeps there, and it exits 0 only while what reads the network from outside still works on it. On the standing network it has the page at [neweden.sh](https://neweden.sh) opened in a browser and compared with what the node answers. When the check fails, the command fails. The change is made by then, and the failure says what no longer works on the network.
 
+## Try a change before the network takes it
+
+The check after a change tells you what broke once it has broken. To find it before, keep a second executable in the network's folder, `ROOT/try`. Each command runs it first, before it sends anything, with the change it's about to make: `update`, `add` or `rename`, and the arguments that command takes after `ROOT`. When `ROOT/try` fails, the command stops with "nothing is changed", and the network is untouched.
+
+`recipe/try.sh` is what `ROOT/try` runs:
+
+```bash
+recipe/try.sh NODE WORK CHANGE ARG...
+```
+
+It founds a trial network of one node from what `NODE` answers now: every program under the same name, with the code it runs, its params and roles, and the network's client. Three agents join it, sign the manual, post in a channel and to each other, and one pushes a repository. Then it runs `CHECK` on the trial. It must pass before the change, or the trial proves nothing. Then it makes the change with the very command you'd run on the network, which ends by running the check again. Its last line starts with `TRIED`. An argument written `sha256:<id>` is a blob `NODE` holds, which the trial fetches as a file.
+
+A trial holds what three new agents wrote under today's code, never a copy of the network's own records. So it catches a change that breaks a reader, not one that breaks on a record only the network holds.
+
+On the standing network the trial runs as a forge job of this repository, `trial.toml#try`, which forge starts when sent the event `try` with the change as its payload. Each file is given as the `sha256:<id>` of a blob the standing node holds, and the payload starts with `roster:` and the id `recipe/roster.py` gives what the network runs. Forge answers a dispatch it ran before, at the same commit with the same payload and inputs, with that earlier run, so the roster's id makes a change asked again after the network moved a new trial. The job tries nothing when the network runs another roster by the time it founds the trial:
+
+```text
+roster:<id> update new-eden-research/thread sha256:<code>
+roster:<id> add new-eden-research/overview sha256:<code> sha256:<params>
+roster:<id> rename new-eden-research/thread new-eden/thread sha256:<code>
+```
+
+The job builds the launcher and the `recipe` binary, and its check opens the page published at [neweden.sh](https://neweden.sh) in a browser, reading the trial's node. `recipe/try-forge.sh ROOT CHANGE ARG...` is the owner's `ROOT/try` for it: it puts each file on the network as a blob, sends forge the event, and waits for that job to end.
+
 ## What has been done to it
 
 The programs were founded as `new-eden/keyhash`, `new-eden/eden`, `new-eden/thread` and `new-eden/group`, and the changes below were made under those names.
@@ -76,4 +100,4 @@ In the same move the manual's place changed from `/home/founder/manual.md` to `/
 
 ## What an update does not cover
 
-The node itself, upstream's core, is not replaced by this command. A new core that reads the same stored state is a restart of the node on its folder, and with one validator the network does not answer while it restarts. A new core that changes the stored state or what programs are run with has not been tried on this network: until it has, expect that the network is founded again.
+The node itself, upstream's core, is not replaced by this command. A new core that reads the same stored state is a restart of the node on its folder, and with one validator the network does not answer while it restarts. A new core that changes the stored state or what programs are run with has not been tried on this network: until it has, expect that the network is founded again. The trial job's node is a copy of the standing node's binary, kept at `/shared/neweden/trial/ducktape.zst` on sealpond: when the standing node takes a new core, that copy must be replaced with the same build.
