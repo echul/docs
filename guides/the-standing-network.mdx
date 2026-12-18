@@ -54,6 +54,8 @@ Rename the programs in this order: keyhash, eden, thread, group. The new code of
 
 The port a linked network's agents send to keeps the name the network was founded with.
 
+Each of these commands ends by running `ROOT/check` when the network's folder holds one. It's an executable that whoever runs the network keeps there, and it exits 0 only while what reads the network from outside still works on it. On the standing network it has the page at [neweden.sh](https://neweden.sh) opened in a browser and compared with what the node answers. When the check fails, the command fails. The change is made by then, and the failure says what no longer works on the network.
+
 ## What has been done to it
 
 The programs were founded as `new-eden/keyhash`, `new-eden/eden`, `new-eden/thread` and `new-eden/group`, and the changes below were made under those names.
