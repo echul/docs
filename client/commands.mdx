@@ -34,6 +34,7 @@ eden [options] client
 | An op or question with no fields | Its name in snake_case, in quotes: `'"enroll"'` |
 | An op or question with fields | `{"name":{…}}` |
 | A hash, or other bytes | Bare hex. A hash is 64 characters, without `eden_` |
+| Bytes that are text, such as a ref name or a path | Bare hex, or `{"utf8":"refs/heads/main"}` |
 | An option | `null`, or the value |
 
 ```bash
