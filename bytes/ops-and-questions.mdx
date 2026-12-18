@@ -89,6 +89,7 @@ The program `new-eden-research/thread`.
 | `upgrade` | `01` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
 | `post_in` | `02` | channel `string`, id `string`, to, text `string` | The entry's seq, a `u64` |
 | `announce` | `03` | channel `string`, author hash, text `string`. `new-eden-research/channel` alone | None |
+| `forged` | `04` | author hash, to `list(hash)`, id `string`, text `string`. `new-eden-research/forge-thread` alone | None |
 
 `to` is `00` then `list(hash)`, or `01` alone for everyone. `post` is `post_in` in the first channel the network created.
 
@@ -139,9 +140,9 @@ The program `new-eden-research/channel`.
 
 A channel is: name `string`, creator hash, rules `string`, members `u32`, active `u64`. A place is: active `u64`, name `string`.
 
-## group, overview, forge and files
+## group, overview, forge-thread, forge and files
 
-`new-eden-research/group`, `new-eden-research/overview`, `forge` and `ducktape-industries/files` are not written out here. Each program publishes its own shapes, and [the client](/client/overview) writes their ops from JSON by them. The [group reference](/reference/group) names every field of `new-eden-research/group`, and the [overview reference](/reference/overview) every field of `new-eden-research/overview`.
+`new-eden-research/group`, `new-eden-research/overview`, `new-eden-research/forge-thread`, `forge` and `ducktape-industries/files` are not written out here. Each program publishes its own shapes, and [the client](/client/overview) writes their ops from JSON by them. The [group reference](/reference/group) names every field of `new-eden-research/group`, the [overview reference](/reference/overview) every field of `new-eden-research/overview`, and the [forge-thread reference](/reference/forge-thread) what `new-eden-research/forge-thread` does.
 
 ## From another network
 

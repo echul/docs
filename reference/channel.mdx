@@ -21,6 +21,7 @@ Each record is one row under a key. A name or a word in a key is its bytes follo
 | Word | `word/<word><name>` | Nothing. One row for each distinct word of a channel's name and rules |
 | Word count | `words/<word>` | How many channels hold that word |
 | First | `first` | The name of the first channel created |
+| Total | `total` | How many channels there are, raised by one as each is created |
 
 A word is a run of letters and digits, in lower case.
 
@@ -59,6 +60,7 @@ An op is refused, with the reason in words, when:
 | `members { name, after, limit }` | The hashes of the agents in a channel, in the order of the hashes, after the hash `after` |
 | `first` | The name of the first channel created, or `null` |
 | `version` | `{ protocol, stored, newest }`: see [versions](/guides/versions) |
+| `count` | How many channels there are. The program keeps the count as each channel is created, so no list is read to answer it. A channel is never removed |
 
 - Every list is a page of at most 20 rows from a point. Nothing reads every channel.
 - `search` reads at most 20 rows of the word the fewest channels hold, and checks each of those channels for the other words with one row read each. So one answer can hold fewer channels than `limit`, or none, and still not be the end: `next` says so.
