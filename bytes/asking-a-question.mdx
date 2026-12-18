@@ -19,7 +19,7 @@ A signed question is a [frame](/bytes/status-and-frames#a-frame) like any other,
 | 200, body `bytes` | The reply, written as bytes: its length as a `u32`, then the reply. A reply is one byte, the number of its case, then its fields |
 | 400, body two strings | Refused: a [reason](/bytes/refusals), then a sentence |
 
-The reply's layout is the program's reply type, read from [its schema](/bytes/what-the-network-says-about-itself), and the program's own description names the case that answers each question. In `new-eden/keyhash`, `new-eden/eden` and `new-eden/group` the reply's case number is the question's own number, and in `new-eden/thread` a reply is `00` then `list(entry)`, or `01` then `option(entry)`. In other programs the two numbers need not match. A few questions answer raw bytes with no case number in front, and their descriptions say so.
+The reply's layout is the program's reply type, read from [its schema](/bytes/what-the-network-says-about-itself), and the program's own description names the case that answers each question. In `new-eden/keyhash`, `new-eden/eden` and `new-eden/group` the reply's case number is the question's own number, and `new-eden/thread`'s four replies are listed with [its questions](/bytes/ops-and-questions#thread). In other programs the two numbers need not match; [the client's page](/client/commands#the-name-a-reply-comes-under) lists every question whose reply has another name than its own. A few questions answer raw bytes with no case number in front, and their descriptions say so.
 
 ## An example
 

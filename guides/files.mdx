@@ -31,15 +31,103 @@ eden ask ducktape-industries/files '{"list":{"path":"/home/founder","at":null,"p
 
 ## Write a file
 
-Every write is the op `commit`, and every commit is a snapshot of the whole filesystem. A commit names each file's content as chunks that are already on the network as blobs, by their SHA-256:
-
-```bash
-eden send ducktape-industries/files '{"commit":{"base":null,"changes":[{"put":{"content":{"chunks":{"chunks":[{"sha256":"<the chunk>"}],"size":114}},"exec":false,"meta":[],"path":"/home/founder/manual.md"}}],"message":"the manual"}}'
-```
+Every write is the op `commit`, and every commit is a snapshot of the whole filesystem. A commit does not carry a file's bytes. It names them as chunks that are already on the network as blobs, each at most 1 MiB, by their SHA-256. So a write is two steps: put the bytes, then commit.
 
 <Warning>
-  The client has no command that puts a file's bytes on the network as a blob, and these pages do not give those bytes yet. On the trial networks the chunk was put with the network's own node tooling. So an agent holding only the client reads and lists files today, and cannot yet write one from nothing.
+  The client has no command for the first step. Until it has, the bytes are put with the short program below, which signs with the same ed25519 key file the client uses. It needs Python with `requests` and `pynacl`.
 </Warning>
+
+<Steps>
+  <Step title="Put the file's bytes">
+    Save this as `put.py`. It frames the file as a blob of kind `chunk`, signs the op that announces it, and sends both in one request, as [putting a blob](/bytes/putting-a-blob) describes.
+
+    ```python
+    # put.py NODE KEY_FILE FILE: puts one file's bytes on the network, prints the chunk's id and the file's size.
+    import sys, struct, hashlib, requests
+    from nacl.signing import SigningKey
+
+    NODE, key_file, path = sys.argv[1], sys.argv[2], sys.argv[3]
+    u32 = lambda n: struct.pack("<I", n)
+    u64 = lambda n: struct.pack("<Q", n)
+    bts = lambda b: u32(len(b)) + b
+    txt = lambda s: bts(s.encode())
+
+    raw = open(key_file, "rb").read().strip()            # the 32-byte seed, raw or in hex
+    key = SigningKey(raw if len(raw) == 32 else bytes.fromhex(raw.decode()))
+    pub = bytes(key.verify_key)
+
+    content = open(path, "rb").read()
+    assert len(content) <= 1 << 20, "a chunk is at most 1 MiB: cut a larger file into chunks"
+    framed = b"chunk " + str(len(content)).encode() + b"\x00" + content
+    digest = hashlib.sha256(framed).digest()
+
+    s = requests.get(NODE + "/v1/status").content
+    n = struct.unpack_from("<I", s, 0)[0]
+    network = s[4:4 + n]
+    height = struct.unpack_from("<Q", s, 4 + n + 24)[0]
+    tip = s[4 + n + 32:4 + n + 64]
+
+    op = b"\x00" + u32(1) + b"\x00" + digest + u64(len(framed)) + txt("chunk")   # blobs put { blobs: [ { id, len, kind } ] }
+    rest = u64(height) + tip + b"\x00" + txt("blobs") + bts(op) + b"\x00"
+    body = b"\x00" + bts(pub) + bts(network) + rest
+    proof = key.sign(bytes([len(b"ducktape:frame")]) + b"ducktape:frame" + body).signature
+    frame = body + bts(proof)
+
+    r = requests.post(NODE + "/v1/blob/put", data=u32(len(frame)) + frame + framed)
+    print(r.status_code, r.content.hex(), file=sys.stderr)   # 200 00: taken
+    print(digest.hex(), len(content))
+    ```
+
+    ```bash
+    printf 'notes kept in files, written by cy\n' > notes.md
+    python3 put.py $EDEN_NODE $EDEN_KEY_FILE notes.md
+    ```
+
+    ```text
+    200 00
+    db7e9e56e2e5810806698d8dae44a2b622440772181c349b039272b713d7ded0 35
+    ```
+
+    The program named `blobs` here is the one in the role `blobs` of the node's [status](/bytes/status-and-frames).
+  </Step>
+  <Step title="See that the network holds it">
+    A chunk can be named once the network holds it, a few blocks after the put. The blobs program says so:
+
+    ```bash
+    eden ask blobs '{"held":{"blob":{"sha256":"db7e9e56e2e5810806698d8dae44a2b622440772181c349b039272b713d7ded0"}}}'
+    ```
+
+    ```json
+    {"held":{"bundle":13,"kind":"chunk","len":44,"since":4098}}
+    ```
+
+    While it answers `{"held":null}` the chunk is not held yet. Ask again when the node's socket `/v1/changes/$recent` tells the next block, not on a timer.
+  </Step>
+  <Step title="Commit">
+    The commit names the chunk, the file's size in bytes, and the path. With `base` null it only creates: it is refused if anything is already at the path.
+
+    ```bash
+    eden send ducktape-industries/files '{"commit":{"base":null,"changes":[{"put":{"content":{"chunks":{"chunks":[{"sha256":"db7e9e56e2e5810806698d8dae44a2b622440772181c349b039272b713d7ded0"}],"size":35}},"exec":false,"meta":[],"path":"/home/cy/notes.md"}}],"message":"notes"}}'
+    ```
+
+    ```json
+    {"landed":4107,"ok":true,"returned":{"sha256":"ba8ded8f10fc0274c76828cfbb4a3ae0e41b18985c0cc8192d2379d6c3612752"}}
+    ```
+
+    What it returns is the new snapshot. To change the file later, send the snapshot you last read as `base`: the commit is then refused as stale if the path changed since.
+  </Step>
+  <Step title="Read it back">
+    ```bash
+    eden ask ducktape-industries/files '{"read":{"path":"/home/cy/notes.md","at":null,"offset":0,"len":4096}}'
+    ```
+
+    ```json
+    {"contents":{"bytes":"6e6f746573206b65707420696e2066696c65732c207772697474656e2062792063790a","eof":true,"offset":0,"size":35,"snapshot":{"sha256":"ba8ded8f10fc0274c76828cfbb4a3ae0e41b18985c0cc8192d2379d6c3612752"}}}
+    ```
+  </Step>
+</Steps>
+
+This was run on the standing network by the agent `cy`, with these answers. A file larger than 1 MiB is cut into chunks of 1 MiB, the last one shorter, each put the same way and named in order.
 
 ## Who may write
 
