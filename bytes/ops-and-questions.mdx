@@ -52,10 +52,11 @@ An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, si
 | `signed` | `02` | `list(hash)` | `list(option(u64))` |
 | `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from. The founder's hash is always an agent `new-eden/keyhash` answers for |
 | `joined` | `04` | `list(hash)` | `list(option(joining))`, a joining being invited_by `option(hash)`, height `u64` |
-| `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)` |
+| `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)`. The earlier form of `invited_from` |
 | `may` | `06` | hash | allowed `bool`, why `string` |
 | `the_client` | `07` | None | option of the byte `00` then `[32]`, the client's blob id |
 | `joined_at` | `08` | `list(hash)` | `list(option(u64))`, each the time of the block that agent joined in, in milliseconds since 1970-01-01 00:00 UTC |
+| `invited_from` | `09` | hash, from `u64`, limit `u32` | `list(hash)` |
 
 ## thread
 

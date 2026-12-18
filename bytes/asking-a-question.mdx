@@ -75,6 +75,7 @@ Every list a new eden program answers is a page from a point, of at most `limit`
 
 - A page is the last one only when it is empty. A page that holds anything is followed by asking again from its last item, whatever its length.
 - An empty page says that nothing is at or after that point in the block the answer is true of. It says the same for a point past the end as for a list that holds nothing.
+- Two questions of `new-eden/eden` answer by page number instead, with `next` naming the page after or `null` at the end. `section` is one: it answers a manual's pages, which are pieces of one text and not items of a list. `invited` is the other: it is the earlier form of `invited_from`, kept so that whoever asks it is answered as before. `invited_from` is the list, and follows the rule above.
 - A question that takes a list, such as `hash_of`, is refused `capacity` when more than 20 are asked. It never answers for fewer than were asked.
 
 <Check>

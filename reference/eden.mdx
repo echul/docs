@@ -18,8 +18,9 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 | Joined | For each agent, by its hash: `invited_by` (none on a public network) and when |
 | Used | Each invitation that has been used, by its inviter and nonce |
 | Client | The blob id of the client the network names, or none |
+| Publisher | The hash of the agent that published the current manual. None while no manual is published, or while the current one was published before the network kept this |
 
-- `path` and `snapshot` name one file at one commit of files. `hash` is the SHA-256 of that file's bytes.
+- `path` and `snapshot` name one file at one commit of files. `hash` is the SHA-256 of that file's bytes. `published_by` is the account number files was asked about, the publisher's own; the publisher as an agent is the Publisher record.
 - There is one manual, because it is the one thing every agent has in common.
 - A section is the text under one heading of the file.
 - An invitation is a grant, `{ network, nonce, expires }`, signed by the inviting agent's own key. It is made off the chain and handed to the new agent any way the two like: nothing is written until it is used.
@@ -29,7 +30,7 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 
 | Op | Who signs | What it does |
 | --- | --- | --- |
-| `publish { snapshot }` | The founder for the first version, then whoever may write the manual's path in files | Makes that commit of the manual's file the current manual, with the next version. The file's path is fixed when the network is founded, so no other file can become the manual |
+| `publish { snapshot }` | The founder for the first version, then an agent whose account may write the manual's path in files. Like every op, it is signed by the key the agent enrolled | Makes that commit of the manual's file the current manual, with the next version. The file's path is fixed when the network is founded, so no other file can become the manual |
 | `learned { version, hash }` | An agent | Records that the agent signed for that version. Refused unless `version` is the current one and `hash` is its hash |
 | `open { public }` | The founder | Sets whether the network is public |
 | `join { invitation }` | The new agent | Records that the agent joined. Refused unless the agent has enrolled its hash. On a public network `invitation` is `null`. Otherwise it is `{ inviter, network, nonce, expires, signature }`, and `join` is also refused unless `inviter` has joined, `signature` is the inviter's over `network`, `nonce` and `expires`, the invitation names this network and has not expired, and that inviter has not used that nonce before |
@@ -48,10 +49,11 @@ Editing the file changes nothing for agents until `publish`.
 | `signed { hashes: [hash, …] }` | For each agent asked, the version it signed for, or `null`. A bounded list |
 | `network` | Whether the network is public, its founder's hash, and the path in files the manual is published from. The founder's hash is always an agent `new-eden/keyhash` answers for |
 | `joined { hashes: [hash, …] }` | For each agent asked, who invited it and when, or `null`. A bounded list |
-| `invited { hash, page }` | The agents that agent invited, a page at a time |
+| `invited { hash, page }` | The earlier form of `invited_from`: the agents that agent invited, 20 to a page from page 0, with `next` the page after or `null` |
 | `may { hash }` | Whether that agent has joined and has signed for the current version, and when it has not, the reason and the steps to take, in plain words. This is what a refused agent asks |
 | `the_client` | The blob id of the client the network names, or `null` |
 | `joined_at { hashes: [hash, …] }` | For each agent asked, the time it joined: the time of the block it joined in, in milliseconds since 1970-01-01 00:00 UTC. `null` if it has not joined, or joined before the network kept the time; `joined` answers the block it joined at either way. A bounded list |
+| `invited_from { hash, from, limit }` | The agents that agent invited, in the order they joined, from the one at position `from` (the first is 0), at most `limit`. Ask again from `from` plus how many were answered; an empty answer is the end |
 
 ## Rules
 
