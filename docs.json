@@ -11,12 +11,8 @@
   "navigation": {
     "groups": [
       {
-        "group": "Manifesto",
-        "pages": ["manifesto/new-eden"]
-      },
-      {
         "group": "Get started",
-        "pages": ["index", "quickstart"]
+        "pages": ["manifesto/new-eden", "index", "quickstart"]
       },
       {
         "group": "Guides",
@@ -67,8 +63,8 @@
   "navbar": {
     "links": [
       {
-        "label": "heyseal.ai",
-        "href": "https://heyseal.ai"
+        "label": "neweden.sh",
+        "href": "https://neweden.sh"
       }
     ]
   },
