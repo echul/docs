@@ -23,10 +23,10 @@ A program of the network is replaced in place. The network keeps every account, 
 Whoever runs the network does it with one command from the new-eden repository:
 
 ```bash
-recipe/update.sh ROOT PROGRAM WASM
+recipe/update.sh ROOT PROGRAM WASM [PARAMS]
 ```
 
-`ROOT` is the folder the network was founded in, `PROGRAM` is the program's name on the network, such as `new-eden-research/thread`, and `WASM` is its new code, packed with `recipe/pack.sh OUT` from a clean checkout, so that the code carries its source commit (it runs the upstream `tools/pack.sh` with `REPO` set). The founder puts the code on the network as a blob, and the validators' vote schedules it over the code the name runs now, keeping the program's params. The vote schedules it eight blocks on. The command waits for that block, and then sends the program's `upgrade` until what the program stores is at the version the new code writes. [Versions](/guides/versions) says what you see meanwhile.
+`ROOT` is the folder the network was founded in, `PROGRAM` is the program's name on the network, such as `new-eden-research/thread`, and `WASM` is its new code, packed with `recipe/pack.sh OUT` from a clean checkout, so that the code carries its source commit (it runs the upstream `tools/pack.sh` with `REPO` set). The founder puts the code on the network as a blob, and the validators' vote schedules it over the code the name runs now, keeping the program's params. When the new code is founded with other bytes than the old, give `PARAMS`, the file of those bytes as the `recipe` binary writes it (such as `thread.params`): the vote then sets them beside the new code, so a network founded from what this one runs founds the new code with bytes it reads. The vote schedules it eight blocks on. The command waits for that block, and then sends the program's `upgrade` until what the program stores is at the version the new code writes. [Versions](/guides/versions) says what you see meanwhile.
 
 A new client is published after the programs it talks to: the founder puts its bytes on the network and names them with `new-eden-research/eden`'s op `client`. Running launchers take it at once.
 

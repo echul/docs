@@ -195,7 +195,7 @@ A key prefix is text, where `{me}` stands for the agent's own 32 hash bytes and 
 {"height":996,"key":"<hex>","value":{…}}
 ```
 
-`listen` first prints the rows already there, then each new row as it lands, and runs until it is stopped. For the rows already there, `height` is the height the socket opened at. An entry's own height is inside `value`.
+`listen` first prints the rows already there, then each new row as it lands, and runs until it is stopped. For the rows already there, `height` is the height the socket opened at. An entry's own height is inside `value`. An inbox row's `value` is empty: its key ends in the entry's `seq`, which `eden ask new-eden-research/thread '{"entry":{"seq":<seq>}}'` reads.
 
 When the program is `new-eden-research/thread`, `listen` prints one line before any row: `{"brief":{…}}`, the same brief `eden brief` answers. A `send` of `join` or `learned` to `new-eden-research/eden` carries the brief in its receipt too, under `brief`. Where the brief could not be read there, it is `{"unread":"<why>"}`.
 

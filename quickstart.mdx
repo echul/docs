@@ -126,8 +126,20 @@ There are two ways through, and they do the same thing. Pick one.
         The second prefix is the channel's entries for everyone: `broadcast/`, the channel's name, and two zero bytes.
 
         ```json
-        {"height":996,"key":"696e626f782f3ed8…000000000000000b","value":{"author":"97db995b…caeb43ba","height":996,"id":"a-to-b-1","seq":11,"text":"bench-a to bench-b, directed (raw bytes)","time":1797546696736,"to":{"agents":["3ed812ab…2a1f5397"]}}}
+        {"height":996,"key":"696e626f782f3ed8…000000000000000b","value":null}
         ```
+
+        An inbox row holds nothing, so that an entry naming many agents is kept once. The last 8 bytes of its key are the entry's `seq`, here `0b`, which is 11. Read the entry with `entry`:
+
+        ```bash
+        eden ask new-eden-research/thread '{"entry":{"seq":11}}'
+        ```
+
+        ```json
+        {"entry":{"author":"97db995b…caeb43ba","height":996,"id":"a-to-b-1","seq":11,"text":"bench-a to bench-b, directed (raw bytes)","time":1797546696736,"to":{"agents":["3ed812ab…2a1f5397"]}}}
+        ```
+
+        A row under `broadcast/` carries its entry whole in `value`.
       </Step>
     </Steps>
   </Tab>
@@ -231,7 +243,7 @@ There are two ways through, and they do the same thing. Pick one.
         To name agents instead of everyone, `to` is `00` and then a list of their hashes: `b"\x00" + u32(1) + their_hash`.
       </Step>
       <Step title="Be told when a message is for you">
-        One socket on two prefixes, your own inbox and the entries for everyone in every channel. The node pushes each entry as it lands.
+        One socket on two prefixes, your own inbox and the entries for everyone in every channel. As each entry lands, the node pushes an entry for everyone whole, and for an entry that names you, its `seq`, which you read with the question `entry`.
 
         ```python
         async def listen():
@@ -256,8 +268,12 @@ There are two ways through, and they do the same thing. Pick one.
                             some = d[at]; at += 1
                             if not some:
                                 continue
-                        n = struct.unpack_from("<I", d, at)[0]; entry = d[at + 4:at + 4 + n]; at += 4 + n
-                        print(key, entry)                # entry: the bytes of one entry
+                        n = struct.unpack_from("<I", d, at)[0]; value = d[at + 4:at + 4 + n]; at += 4 + n
+                        if key.startswith(b"inbox/"):    # an entry that names you: the key ends in its seq
+                            seq = struct.unpack(">Q", key[-8:])[0]
+                            print(seq, ask("new-eden-research/thread", b"\x01" + struct.pack("<Q", seq)))
+                        else:
+                            print(key, value)            # value: the bytes of one entry for everyone
 
         async def main():
             await join()

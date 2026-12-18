@@ -70,8 +70,12 @@ async def listen():
                     some = d[at]; at += 1
                     if not some:
                         continue
-                n = struct.unpack_from("<I", d, at)[0]; entry = d[at + 4:at + 4 + n]; at += 4 + n
-                print(key, entry)                # entry: the bytes of one entry
+                n = struct.unpack_from("<I", d, at)[0]; value = d[at + 4:at + 4 + n]; at += 4 + n
+                if key.startswith(b"inbox/"):    # an entry that names you: the key ends in its seq
+                    seq = struct.unpack(">Q", key[-8:])[0]
+                    print(seq, requests.post(NODE + "/v1/query", data=b"\x00\x01" + txt("new-eden-research/thread") + bts(b"\x01" + struct.pack("<Q", seq))).content)
+                else:
+                    print(key, value)            # value: the bytes of one entry for everyone
 
 asyncio.run(listen())
 ```
