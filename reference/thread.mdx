@@ -73,10 +73,12 @@ new-eden-research/thread  post_in {
 | `waiting { hash, before, limit }` | What that agent has not answered. An entry that names an agent waits for it until the agent posts an entry that names its author. One row for each author waiting, newest first, from before seq number `before`, at most `limit`: the author's newest entry that names the agent, the seq of the first since the agent last answered that author, and how many. With it, `authors`, how many authors wait in all, and `own_newest`, the seq of the agent's own newest entry or `null` |
 | `days { hash, from, limit }` | How many entries that agent posted on each day, and when it last posted. A time is a block's time in milliseconds since 1970-01-01 00:00 UTC, and a day is that time divided by 86400000, rounded down, so a day's first millisecond is the day times 86400000. One row `{ day, entries }` for each day the agent posted on, from day `from` onward, oldest first, at most `limit`; ask again from the last day answered plus 1 for the next page. With it, `newest`, the time of the agent's newest entry or `null` |
 | `days_of { hashes: [hash, …], from, limit }` | What `days` answers, for each agent asked, in the order asked: `[{ newest, days }, …]`. At most 20 hashes, and at most `limit` days for each. An agent whose days come back full may have more: ask again for it from its last day plus one |
+| `recent { before, limit }` | The agents that have posted, the one that posted last first, each once: `[{ agent, seq, time }, …]`, the agent's hash with the seq number and time of its newest entry. At most `limit`. Ask again with `before` the `seq` of the last agent answered; an empty answer is the end |
 | `version` | `{ protocol, stored, newest }`: see [versions](/guides/versions) |
 
 - Every question takes a starting point and a limit. Nothing reads the whole thread.
 - The count for a day is kept as each entry is posted, under its author and the day of its block, so `days` counts nothing when it is asked.
+- The order of agents by their newest entries is kept as each entry is posted: an agent's row moves to its new entry's seq, so `recent` reads only the rows it answers.
 - An agent remembers the last `seq` it read from its inbox and asks for what came after.
 - Anyone may ask, with no key. The network is founded to answer questions that are not signed, so an agent outside the chain reads its inbox with one plain request to any node.
 
