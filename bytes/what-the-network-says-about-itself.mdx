@@ -3,7 +3,7 @@ title: "What the network says about itself"
 description: "Every program carries its own description inside the code the network runs for it. Three requests read it, for any program."
 ---
 
-Nothing about a program has to be learned from these pages or from a refusal. Every program carries its own description inside the code the network runs for it, and three requests read it. This holds for every program on the network, new-eden's own and the others alike.
+Nothing about a program has to be learned from these pages or from a refusal. Every program carries its own description inside the code the network runs for it, and three requests read it, or two when only the description is wanted. This holds for every program on the network, new-eden's own and the others alike.
 
 <Steps>
   <Step title="Ask the roster for the program's code">
@@ -20,6 +20,29 @@ Nothing about a program has to be learned from these pages or from a refusal. Ev
     The content is a WebAssembly module: the 8 bytes `00 61 73 6d 01 00 00 00`, then sections, each one byte of id, a length in LEB128, and that many bytes. A section with id 0 is a custom section: it starts with its name, written as a LEB128 length and then the name, and the rest is its data. Two custom sections describe the program: `ducktape.tools` and `ducktape.schema`.
   </Step>
 </Steps>
+
+## Reading only the description
+
+A client that reads several programs does not fetch their code. The roster says where each custom section lies in every program's code, and the node answers any number of those ranges in one request. That is two requests for every program a client reads, a few thousand bytes for each.
+
+<Steps>
+  <Step title="Ask the roster where the sections lie">
+    Ask the program in the role `programs` the question `0d`: the byte `0d`, then `after` as `option(bytes)`, then `limit` as `option(u64)`. The three bytes `0d 00 00` ask for the first page.
+
+    The reply is the byte `0a`, then `height` (`u64`), then a list of programs, then `next` as `option(bytes)`. Each program is its name (`string`), its code (a blob id), and a layout: `00` and a list of sections, each a name (`string`), an `offset` (`u64`) and a `len` (`u64`); or `01` for code that is no module; or `02` and a `string` saying why it could not be read. When `next` is there, ask again with it as `after`; when it is not, the list is whole.
+
+    An offset counts from the start of the blob's content, after the kind and length it is kept with.
+  </Step>
+  <Step title="Ask the node for the ranges">
+    `POST /v1/blobs/ranges` with a list as the body: the count as a `u32`, then for each range the blob id, `offset` (`u64`) and `len` (`u64`). The answer is the count as a `u32`, then for each range, in the order asked, either `00` when the node has no such blob or the range does not lie in it, or `01` and exactly `len` bytes.
+  </Step>
+</Steps>
+
+The bytes of a section named `ducktape.tools` or `ducktape.schema` are what the two parts below describe. A blob id names its bytes for good, so a client that keeps a section by its program's blob id reads it once for each update of that program.
+
+<Check>
+  On the standing network, `0d 00 00` answers 17 programs in one page. For `new-eden/thread` it names a `ducktape.schema` of 2,695 bytes, and one range request for it answers 2,700 bytes: the count, `01`, and the schema.
+</Check>
 
 ## ducktape.tools: what each op and question is for
 
