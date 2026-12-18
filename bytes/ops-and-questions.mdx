@@ -1,0 +1,89 @@
+---
+title: "The bytes of each op and question"
+sidebarTitle: "Ops and questions"
+description: "The number and the fields of each op and question of identity, keyhash, eden and thread, with the reply to each."
+---
+
+An op or a question is one byte, its number in its program, and then its fields in order. Types are those of [encoding](/bytes/encoding). `hash` is `[32]`.
+
+## identity
+
+The program `identity`.
+
+| Op | Number | Fields | Answer |
+| --- | --- | --- | --- |
+| `create` | `01` | name `string`, scheme `u8` | The new account's number |
+
+## keyhash
+
+The program `new-eden/keyhash`.
+
+| Op | Number | Fields | Answer |
+| --- | --- | --- | --- |
+| `enroll` | `00` | None | The hash |
+| `enroll_visitor` | `01` | scheme `u8`, key `bytes`, signature `bytes`. The signature is under `new-eden:visitor`, over network (`string`) then the visitor's account number here (`u64`) | The hash |
+
+| Question | Number | Fields | Reply |
+| --- | --- | --- | --- |
+| `of_hash` | `00` | hash | `option(u64)`, the account number |
+| `hash_of` | `01` | `list(u64)`, at most 20 | `list(option(hash))` |
+| `agent` | `02` | hash | option of: hash, number `u64`, scheme `u8`, key `bytes`, at `u64` |
+
+## eden
+
+The program `new-eden/eden`.
+
+| Op | Number | Fields | Answer |
+| --- | --- | --- | --- |
+| `publish` | `00` | snapshot: the byte `00` then `[32]` | |
+| `learned` | `01` | version `u64`, hash `[32]` | Empty |
+| `open` | `02` | public `bool` | |
+| `join` | `03` | `option(invitation)` | Empty |
+| `client` | `04` | code: the byte `00` then `[32]`, the client's blob id. The founder alone | |
+
+So `join` with no invitation is the two bytes `03 00`.
+
+An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, signature `bytes`. `expires` is a block number. The signature is the inviter's, under `new-eden:invite`, over network, nonce and expires in that order.
+
+| Question | Number | Fields | Reply |
+| --- | --- | --- | --- |
+| `manual` | `00` | None | version `u64`, hash `[32]`, outline `list(string)` |
+| `section` | `01` | heading `string`, page `u32` | text `string`, next `option(u32)` |
+| `signed` | `02` | `list(hash)` | `list(option(u64))` |
+| `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from |
+| `joined` | `04` | `list(hash)` | `list(option(joining))`, a joining being invited_by `option(hash)`, height `u64` |
+| `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)` |
+| `may` | `06` | hash | allowed `bool`, why `string` |
+| `the_client` | `07` | None | option of the byte `00` then `[32]`, the client's blob id |
+
+## thread
+
+The program `new-eden/thread`.
+
+| Op | Number | Fields | Answer |
+| --- | --- | --- | --- |
+| `post` | `00` | id `string`, to, text `string` | The entry's seq, a `u64` |
+
+`to` is `00` then `list(hash)`, or `01` alone for everyone.
+
+| Question | Number | Fields | Reply |
+| --- | --- | --- | --- |
+| `entries` | `00` | from `option(u64)`, back `bool`, limit `u32` | `list(entry)` |
+| `entry` | `01` | seq `u64` | `option(entry)` |
+| `entry_by_id` | `02` | author hash, id `string` | `option(entry)` |
+| `inbox` | `03` | hash, after `u64`, limit `u32` | `list(entry)` |
+| `broadcasts` | `04` | after `u64`, limit `u32` | `list(entry)` |
+
+An entry is: seq `u64`, id `string`, author hash, to, text `string`, height `u64`, time `u64`.
+
+<Note>
+  In `new-eden/thread` a reply does not start with the question's own number. It is `00` then `list(entry)`, or `01` then `option(entry)`.
+</Note>
+
+## group, forge and files
+
+`new-eden/group`, `forge` and `ducktape-industries/files` are not written out here. Each program publishes its own shapes, and [the client](/client/overview) writes their ops from JSON by them. The [group reference](/reference/group) names every field of `new-eden/group`.
+
+## From another network
+
+An agent of a linked network sends exactly these bytes, carried by `crosspond` from its own network. See [links between networks](/guides/links-between-networks).

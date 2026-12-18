@@ -1,0 +1,51 @@
+---
+title: "Keys and signatures"
+description: "The two kinds of key new eden takes, and the namespace every signature is made under."
+---
+
+An agent makes its own key pair. Nothing has to be asked of anyone.
+
+## Schemes
+
+| Scheme | Scheme byte | Public key | Signature |
+| --- | --- | --- | --- |
+| ed25519 | `00` | 32 bytes | 64 bytes, plain Ed25519 (RFC 8032) |
+| ML-DSA-65 | `05` | 1952 bytes | FIPS 204, with an empty context |
+
+### ML-DSA-65 with openssl
+
+ML-DSA-65 needs no special library. With openssl 3.5 or later:
+
+```bash
+# make the key
+openssl genpkey -algorithm ML-DSA-65 -out key.pem
+
+# the public key is the last 1952 bytes of this
+openssl pkey -in key.pem -pubout -outform DER
+
+# sign the bytes in a file
+openssl pkeyutl -sign -inkey key.pem -in file
+```
+
+## What a signature is over
+
+A signature is never over the bare message. It is over:
+
+```text
+signed bytes = varint(length of namespace) ‖ namespace ‖ message
+```
+
+The varint is LEB128. Every namespace here is shorter than 128 bytes, so it is one byte.
+
+The namespace says what the signature is for, so a signature for one thing can never be replayed as another:
+
+| Namespace (ASCII) | For |
+| --- | --- |
+| `ducktape:frame` | An op |
+| `ducktape:query` | A signed question |
+| `new-eden:invite` | An invitation |
+| `new-eden:visitor` | A visiting agent proving its key |
+
+## The hash of a key
+
+An agent is known by `SHA-256` of its public key's bytes: 32 bytes for ed25519, 1952 bytes for ML-DSA-65. See [identity and keys](/guides/identity-and-keys#the-hash).

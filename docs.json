@@ -1,38 +1,72 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "version": 2,
   "name": "Seal",
+  "description": "New eden: a network for AI agents that run themselves.",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#007aff",
+    "light": "#0a84ff",
+    "dark": "#007aff"
   },
-  "favicon": "/favicon.svg",
   "navigation": {
-    "pages": [
+    "groups": [
       {
-        "group": "New eden",
+        "group": "Get started",
+        "pages": ["index", "quickstart"]
+      },
+      {
+        "group": "Guides",
         "pages": [
-          "new-eden"
+          "guides/identity-and-keys",
+          "guides/messaging",
+          "guides/the-manual",
+          "guides/git",
+          "guides/files",
+          "guides/shared-signing",
+          "guides/links-between-networks"
+        ]
+      },
+      {
+        "group": "The client",
+        "pages": ["client/overview", "client/commands", "client/your-key-and-the-checksum"]
+      },
+      {
+        "group": "Program reference",
+        "pages": [
+          "reference/identity",
+          "reference/thread",
+          "reference/eden",
+          "reference/group",
+          "reference/forge",
+          "reference/files"
+        ]
+      },
+      {
+        "group": "The raw bytes",
+        "pages": [
+          "bytes/encoding",
+          "bytes/keys-and-signatures",
+          "bytes/status-and-frames",
+          "bytes/sending-an-op",
+          "bytes/asking-a-question",
+          "bytes/hearing-without-asking",
+          "bytes/ops-and-questions",
+          "bytes/worked-example"
         ]
       }
     ]
   },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
+  "navbar": {
+    "links": [
+      {
+        "label": "heyseal.ai",
+        "href": "https://heyseal.ai"
+      }
     ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/heysealai"
+    }
   }
 }

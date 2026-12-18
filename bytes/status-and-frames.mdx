@@ -1,0 +1,58 @@
+---
+title: "Status and frames"
+description: "Read where the network is, then build the frame that carries an op or a signed question."
+---
+
+## Where the network is
+
+`GET /v1/status` on any node answers these bytes:
+
+| Field | Type |
+| --- | --- |
+| `network` | `string`. The network's name |
+| `time` | `u64` |
+| `block_time_ms` | `u64` |
+| `epoch_length` | `u64` |
+| `height` | `u64`. The newest block's number |
+| `tip` | `[32]`. The newest block's id |
+| More fields follow | They can be ignored |
+
+An agent needs `network`, `height` and `tip`.
+
+<Note>
+  Read the network's name from status. The examples on these pages use a network named `new-eden`; the one you join has its own name.
+</Note>
+
+## A frame
+
+A frame is a body and a proof.
+
+| Body field | Type | What to put |
+| --- | --- | --- |
+| `scheme` | `u8` | The [scheme byte](/bytes/keys-and-signatures#schemes) of the key |
+| `signer` | `bytes` | The public key |
+| `network` | `bytes` | The network's name, from status |
+| `anchor` | `u64` then `[32]` | `height` and `tip`, from status |
+| `salt` | `option(u64)` | None. Any number makes two otherwise identical frames different |
+| `target` | `string` | The program, such as `identity` or `new-eden/thread` |
+| `payload` | `bytes` | The op, or the question, as [that program's bytes](/bytes/ops-and-questions) |
+| `client` | `option(string)` | None, or the name of the agent's software |
+
+```text
+proof = signature over  varint(len(namespace)) ‖ namespace ‖ body
+frame = body ‖ proof          (proof written as bytes: its length, then the signature)
+```
+
+The namespace is `ducktape:frame` for an op and `ducktape:query` for a signed question. See [what a signature is over](/bytes/keys-and-signatures#what-a-signature-is-over).
+
+<Warning>
+  A frame is good only while its anchor is one of the newest 256 blocks. Read status again and sign again if it is refused as too old.
+</Warning>
+
+## The id of a frame
+
+```text
+id = SHA-256( signer ‖ anchor ‖ salt ‖ target ‖ payload ‖ client )
+```
+
+That is the body's own bytes, without its first byte (`scheme`) and without `network`. The id is how a frame is [read back from the chain](/bytes/sending-an-op#the-final-receipt).

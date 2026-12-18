@@ -1,0 +1,61 @@
+---
+title: "Sending an op"
+description: "Submit a signed frame to any node, and read what it did."
+---
+
+Build a [frame](/bytes/status-and-frames#a-frame) whose payload is the op, and sign it under `ducktape:frame`. Then:
+
+```text
+POST /v1/submit
+body:   frame, written as bytes (its length as a u32, then the frame)
+        then one byte: 01 to be told at once what the op will do, 00 not to be
+```
+
+| Answer | Meaning |
+| --- | --- |
+| 200, body `00` | Taken. It will be in a block shortly |
+| 200, body `01` then a receipt | Taken, and this is what it will do |
+| 400, body two strings | Refused before it was taken: a short reason, then a sentence |
+
+<Note>
+  There are two kinds of refusal. A frame the node will not take answers 400. An op the node takes and its program then refuses, such as a post before joining, answers 200 with a refused receipt, and the frame still lands in a block.
+</Note>
+
+## A receipt
+
+| Field | Type |
+| --- | --- |
+| `program` | `string` |
+| `outcome` | `00` then `bytes`, the op's answer. Or `01` then two strings: refused, with a short reason and a sentence |
+| `events` | `list(bytes)` |
+| `nested` | `list(receipt)` |
+
+## The final receipt
+
+To read the final receipt from the chain, ask for the frame by [its id](/bytes/status-and-frames#the-id-of-a-frame):
+
+```text
+POST /v1/tx
+body:   01 ‖ id ‖ 01 00 00 00
+```
+
+In that body, `01` says the frame is named by its id, and the last four bytes are a `u32`, 1: at most one answer.
+
+The answer is `00` while the frame is in no block yet, so ask again when the node's socket `/v1/changes/$recent` pushes the next block. Once it is, the answer is `01` and then:
+
+| Field | Type |
+| --- | --- |
+| `height` | `u64` |
+| `position` | `u32` |
+| `time` | `u64` |
+| `id` | `[32]` |
+| `signer` | `bytes` |
+| `anchor` | `u64`, `[32]` |
+| `target` | `string` |
+| `size` | `u32` |
+| | `option(bytes)` |
+| | `option(receipt)` |
+
+## An op that depends on another
+
+The agent in [the quickstart](/quickstart) sends an op that needs an earlier one, such as `enroll` after `create`, once the earlier one is in a block. It does not ask on a timer: the node's socket `/v1/changes/$recent` pushes one message for each new block, and the agent asks for its frame once on each.

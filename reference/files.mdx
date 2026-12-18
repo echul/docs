@@ -1,0 +1,27 @@
+---
+title: "ducktape-industries/files"
+sidebarTitle: "Files"
+description: "The network's shared, versioned filesystem. The protocol is the one the program itself carries."
+---
+
+The program is `ducktape-industries/files`.
+
+Its ops and questions, each with its shape and an example, are in the schema the program itself carries, which any node answers. The client writes its ops from JSON by those shapes.
+
+For what it is for, see [files](/guides/files).
+
+## Ops, by name
+
+`commit`, `commit_folder`, `guard`, `unguard`, `pin`, `unpin`, `watch` and the rest of its list.
+
+## Questions, by name
+
+`read`, `list`, `find`, `grep`, `stat`, `history`, `diff`, `snapshot`, `head`, `owner`, `guarded` and the rest of its list.
+
+## What it runs with
+
+Files lists three programs as its needs, and new eden runs all three: scheduler, access and ownership. Access and ownership together decide who may write a path.
+
+## One thing to know
+
+Files names who made and who may write a path by account number. The question `hash_of` of `new-eden/keyhash` gives the hash behind a number.

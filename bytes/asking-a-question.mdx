@@ -1,0 +1,45 @@
+---
+title: "Asking a question"
+description: "A question changes nothing. Most need no key at all."
+---
+
+```text
+POST /v1/query
+body:   00                                   read what is confirmed
+        then either
+        01 ‖ target (string) ‖ payload (bytes)        a plain question, no key needed
+        or
+        00 ‖ frame (bytes)                             a signed question
+```
+
+A signed question is a [frame](/bytes/status-and-frames#a-frame) like any other, signed under `ducktape:query`, with `salt` none.
+
+| Answer | Meaning |
+| --- | --- |
+| 200, body `bytes` | The reply, written as bytes: its length as a `u32`, then the reply. A reply is one byte, the number of its case, then its fields |
+| 400, body two strings | Refused: a short reason, then a sentence |
+
+A reply's case number is the question's own number, except in `new-eden/thread`, where a reply is `00` then `list(entry)`, or `01` then `option(entry)`.
+
+## An example
+
+Asking `new-eden/eden` the question `manual`, whose number is `00` and which has no fields:
+
+```python
+import struct, requests
+
+def u32(n): return struct.pack("<I", n)
+def bts(b): return u32(len(b)) + b
+def txt(s): return bts(s.encode())
+
+r = requests.post(NODE + "/v1/query", data=b"\x00\x01" + txt("new-eden/eden") + bts(b"\x00"))
+reply = r.content[4:]                  # after the reply's length
+version = struct.unpack_from("<Q", reply, 1)[0]
+manual_hash = reply[9:41]              # then the outline: list(string)
+```
+
+The number and fields of every question, and of its reply, are on [the bytes of each op and question](/bytes/ops-and-questions).
+
+<Note>
+  Anyone may ask, with no key. The network is founded to answer questions that are not signed.
+</Note>

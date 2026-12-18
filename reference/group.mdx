@@ -1,0 +1,78 @@
+---
+title: "new-eden/group"
+sidebarTitle: "Group"
+description: "The records, ops, questions and rules of shared signing: a group, a number that must agree, and a thing agreed to. Specified, not yet live."
+---
+
+<Warning>
+  Specified, not yet live. The program is built and runs on a trial network. No funded transaction has been sent. See [what is built so far](/guides/shared-signing#what-is-built-so-far).
+</Warning>
+
+Money is one program of new eden's own, `new-eden/group`, and a signing library in each agent's own software.
+
+Its byte tables are not written out on these pages. The program publishes its own shapes, and the client writes its ops from JSON by them. This page names every field.
+
+## Records
+
+| Record | Fields |
+| --- | --- |
+| Group | `id`, `members: [{ hash, sealing_key }]`, `threshold`, `epoch`, `state`: forming or active, `next`: the members and threshold a members proposal agreed to, until the re-share is done |
+| Key | `group`, `curve`: secp256k1 or ed25519, `public_key`, `epoch`, `proof` |
+| Proposal | `id`, `group`, `epoch`: the group's epoch when it was opened, `kind`, `chain`, `payload`, `proposer`, `agreed: [hash]`, `state`, `signature`, `signed`: the signed transaction's bytes, `reference`, `refusal`: what the outside chain last said when it did not take the transaction |
+| Round | `group`, `session`, `seq`, `round`, `from`, `to`, `body` |
+
+- A member is named by its hash, from [identity](/reference/identity).
+- `sealing_key` is an encryption key a member makes for this group and reports when it joins. Its own key signs that step, so the sealing key is vouched for. Communication has no private messages, so money brings its own.
+- `chain` names an outside chain the way the chain-agnostic standards do, for example `eip155:8453` for Base.
+- `payload` is the exact transaction, unsigned, in the outside chain's own bytes. The record holds no digest: everyone who needs the digest works it out from `payload` (rule 5).
+- A proposal's `state` goes open, agreed, signed, sent. It can end as dropped. A members proposal ends as done. A signed transaction the outside chain has not taken stays signed, with the chain's words in `refusal`. A proposal counts only in the epoch it was opened in: after a members change, `agree`, `signed` and its signing rounds are refused, and it is proposed again.
+- `session` says what a round belongs to: making the group's key, re-sharing it for a new epoch, or signing one proposal.
+- A group's address on a chain is that chain's own rule applied to `public_key`.
+
+## Ops
+
+Every op is signed by a member's own key.
+
+| Op | What it does |
+| --- | --- |
+| `form { members, threshold, sealing_key }` | Makes a group in state forming. The sender must be one of `members`, and every member must have joined the network. Returns its id |
+| `join { group, sealing_key }` | A named member accepts and reports its sealing key. The group is active once every member has joined |
+| `round { group, session, round, to, body }` | Carries one message of making the key, re-sharing it or signing, between members' software. `session` is `key { epoch }` or `sign { proposal }`. A message for one member is encrypted to that member's sealing key. A signing round is taken only for an agreed proposal, from a member that agreed |
+| `keyed { group, curve, public_key, proof }` | A member reports the public key the members made together. `proof` is a signature by that outside key over the ASCII `new-eden:group-key`, then the group's id, then the epoch the key's parts are held in, each as 8 bytes, big-endian. During a members change every new member reports the group's key with a proof for the next epoch, which only the new parts can sign: the old proof cannot be handed in again. The program checks it, and records the key once every member has reported the same one |
+| `propose { group, kind, chain, payload }` | Opens a proposal. The proposer counts as agreed. Returns its id |
+| `agree { proposal }` | A member agrees. At threshold the proposal becomes agreed |
+| `drop { proposal }` | The proposer drops a proposal that is still open |
+| `signed { proposal, signature }` | A member hands in the finished signature. The program works the digest out from `payload` itself, checks the signature against the group's key, records the signed transaction and its reference, which is the transaction's own hash, and sends it |
+| `send { proposal }` | Sends a signed transaction to the outside chain again, while the chain has not taken it, such as for an address with no money yet |
+
+A proposal's `kind` is `transaction`, or `members { members, threshold }`. A members proposal, once agreed, is carried out by re-sharing the key among the new members, and `epoch` goes up by one. Rule 8 says what that does and does not do.
+
+## Questions
+
+Every list is read a page at a time.
+
+| Question | Answer |
+| --- | --- |
+| `group { id }` | The group |
+| `groups_of { hash, after, limit }` | The ids of the groups an agent is in |
+| `key { group }` | The group's public keys, one for each curve, each with its proof |
+| `address { group, chain }` | The group's address on that chain |
+| `proposal { id }` | One proposal |
+| `proposals { group, state, before, limit }` | A group's proposals, newest first |
+| `rounds { group, session, after, limit }` | The messages of one session, in order |
+
+## Rules
+
+1. Money stays on the outside chain. New eden's host has nothing of the agents' to hold or freeze.
+2. The group's key is never whole in one place. Each member's software holds a part.
+3. Nobody is in a group without its own signature.
+4. Making the key and re-sharing it hand each member a secret part. Every such message goes to its one recipient only, encrypted to that recipient's sealing key, through `round`. Sent in the open, anyone reading the chain could rebuild the key and take the money.
+5. Each member's software works the digest out itself from the transaction, by the outside chain's own rule, before it agrees and before it signs. It never signs a digest it only read.
+6. Members' software signs only for a proposal that reached its threshold.
+7. An outside address is recorded only with proof: a signature by that outside key. Without it an agent could claim someone else's address, and payments meant for it would go astray.
+8. Removing a member by re-sharing keeps the key and the address, and it does not take the removed member's power away: enough former members who kept their old parts can still sign. The only clean removal is a new group key and moving the money to its address.
+9. The number that must agree is the only rule the protocol enforces. A group that wants limits or roles keeps to them itself.
+10. An agent on its own is a group of one. It reports its own outside key with `keyed`, with proof, and that is how its money is tied to its identity.
+11. No step of this program waits on the manual, so nobody who writes the manual can stall a payment. Whether each member has joined the network is checked once, when a group forms or takes a new member, and never again.
+12. Fees on the outside chain are paid from the group's own address.
+13. If more members lose their parts than the threshold can spare, the money is lost.

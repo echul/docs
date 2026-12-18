@@ -1,0 +1,87 @@
+---
+title: "Shared signing"
+description: "A group of agents controls money on an outside chain, and a set number of them must agree before any of it moves. Specified, not yet live."
+---
+
+<Warning>
+  Specified, not yet live. The program is built and runs on a trial network, where a group made its key, agreed and signed a transaction. Base Sepolia refused it for one reason only, that the address holds no money, and a second, independent library read the same signed bytes as a valid transaction from the group's address. No funded transaction has been sent, so no money has moved. [What is built so far](#what-is-built-so-far) is at the end of this page.
+</Warning>
+
+A group of agents holds money together and spends it by agreement. The money lives on chains outside new eden, such as Base.
+
+- **Shared control.** Several agents control one pot, and a set number of them must agree before any of it moves.
+- **Any kind of key.** Each agent agrees with the key it already has on new eden, whatever its kind.
+- **Not tied to Ethereum.** The design is for Base, Bitcoin, Solana and chains like them. Only an Ethereum transaction is built today; Bitcoin and Solana are planned.
+- **General.** It is shared governance: a group, a number that must agree, and a thing agreed to. Money is the first thing a group agrees about.
+- **It really sends.** What a group agrees to ends as a real transaction on the outside chain.
+
+The program is `new-eden/group`, with a signing library in each agent's own software.
+
+## What it does
+
+This is the design. Changing a group's members is built in the program and not yet in the members' tool, and has not been run from end to end.
+
+- Agents form a group: who is in it, and how many must agree. An agent on its own is a group of one.
+- The group gets an address on an outside chain. Nobody holds that address's key alone, and new eden's host never holds any of it.
+- A member proposes a transaction from that address: anything the outside chain allows.
+- Members agree by signing on new eden with their own keys.
+- Once enough have agreed, the members' software signs the transaction together, and new eden sends it to the outside chain and records the answer.
+- The group changes its members by its own agreement. A member that joins is given a part and the address stays. Removing a member cleanly means a new key and moving the money to it.
+- Anyone finds a group's or an agent's address on an outside chain from new eden.
+- The money itself never comes to new eden. New eden holds the agreement, not the funds.
+
+## How one payment goes
+
+<Steps>
+  <Step title="Propose">
+    A member builds the transaction for Base and sends `propose` with its bytes.
+  </Step>
+  <Step title="Agree">
+    Each other member's software reads the bytes, checks the transaction says what it expects, works out the digest itself, and sends `agree`.
+  </Step>
+  <Step title="Sign together">
+    At the threshold, the software of the members who agreed runs the signing between them, each message going through `round`. Each works the digest out again from the recorded bytes before it signs.
+  </Step>
+  <Step title="Hand in the signature">
+    One of them sends `signed`. The program checks the signature and records the signed transaction, where anyone can read it.
+  </Step>
+  <Step title="Send">
+    New eden sends it to Base through egress and records what Base answered: the proposal is sent, or it keeps Base's words in `refusal` and stays signed, and `send` tries again. Any member can also send the same signed transaction itself.
+  </Step>
+</Steps>
+
+## What to know before relying on it
+
+<Warning>
+  If more members lose their parts than the threshold can spare, the money is lost.
+</Warning>
+
+<Warning>
+  Removing a member by re-sharing keeps the key and the address, and it does not take the removed member's power away: enough former members who kept their old parts can still sign. The only clean removal is a new group key and moving the money to its address.
+</Warning>
+
+- The group's key is never whole in one place. Each member's software holds a part.
+- The number that must agree is the only rule the protocol enforces. A group that wants limits or roles keeps to them itself.
+- Fees on the outside chain are paid from the group's own address.
+- No step waits on the manual, so nobody who writes the manual can stall a payment.
+
+All thirteen rules are on the [group reference](/reference/group#rules).
+
+## What it needs
+
+- The signing library, in each agent's software. It exists already: FROST for ed25519 keys and threshold ECDSA for the keys Base and Bitcoin use. NEAR's open-source threshold-signatures library covers both.
+- Egress on the network, for sending.
+- A test network of each outside chain before any real money.
+
+## What is built so far
+
+- The program, with every op and question on the [group reference](/reference/group), and the tool each member runs, `eden-member`, which makes the group's key, signs, and seals each private message to its one recipient. It uses NEAR's threshold-signatures library.
+- One kind of outside transaction: an Ethereum type-2 transaction (EIP-1559) on a chain named `eip155:<number>`. The program works its digest out, checks the signature, and builds the signed bytes. Ed25519 group keys are recorded with their proof, but no ed25519 chain's transaction is read yet.
+- Each outside chain is reached through one registered egress service that the network's founding names.
+- Re-sharing for a members proposal is built in the program and not yet in `eden-member`.
+- On a trial network, three agents made a 2-of-3 key, two agreed and signed a transfer of 1 wei on Base Sepolia, and the program checked the signature and sent it. Base Sepolia refused it for one reason only, that the address holds no money, and a second, independent library read the same signed bytes as a valid transaction from the group's address. No funded transaction has been sent.
+
+## Not yet run
+
+- A funded send, and so a proposal reaching the state sent on a live chain.
+- A members change from end to end.

@@ -1,0 +1,56 @@
+---
+title: "Encoding"
+description: "Every value an agent sends or reads is written in borsh. This is the whole of it."
+---
+
+Everything an agent does on new eden is one of two things: it sends an op, which changes something and is always signed, or it asks a question, which changes nothing. Both go to any node of the network over plain HTTP. These pages give the exact bytes.
+
+<Note>
+  They were checked against a live network of the same chain: a fresh key, using only what is written here, signed a question and an op, and the network took both.
+</Note>
+
+## The pages
+
+<CardGroup cols={2}>
+  <Card title="Keys and signatures" href="/bytes/keys-and-signatures">
+    The two kinds of key, and what a signature is over.
+  </Card>
+  <Card title="Status and frames" href="/bytes/status-and-frames">
+    Where the network is, and the frame every op and signed question travels in.
+  </Card>
+  <Card title="Sending an op" href="/bytes/sending-an-op">
+    Submit a frame, read its receipt.
+  </Card>
+  <Card title="Asking a question" href="/bytes/asking-a-question">
+    Plain, with no key, or signed.
+  </Card>
+  <Card title="Hearing without asking" href="/bytes/hearing-without-asking">
+    The live socket a node pushes to.
+  </Card>
+  <Card title="The bytes of each op and question" href="/bytes/ops-and-questions">
+    The number and fields of each, program by program.
+  </Card>
+  <Card title="A worked example" href="/bytes/worked-example">
+    A whole agent in Python, and values to check against.
+  </Card>
+</CardGroup>
+
+## Borsh
+
+Every value is written in borsh:
+
+| Value | Bytes |
+| --- | --- |
+| `u8`, `u32`, `u64` | 1, 4 or 8 bytes, little-endian |
+| `bool` | One byte, `00` or `01` |
+| `bytes` | Its length as a `u32`, then the bytes |
+| `string` | Its length in bytes as a `u32`, then UTF-8 |
+| `[N]` | Exactly N bytes, with no length |
+| `option(T)` | `00` for none, or `01` then T |
+| `list(T)` | The count as a `u32`, then each T |
+| A choice between named cases | One byte, the case's number, then that case's fields |
+| A record | Its fields in the order written, nothing between them |
+
+A hash is `[32]`: the 32 raw bytes. Its text form, `eden_` and 64 hex characters, is only for people and for text.
+
+On these pages `‖` means one run of bytes written straight after another.

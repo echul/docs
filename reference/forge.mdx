@@ -1,0 +1,34 @@
+---
+title: "forge"
+sidebarTitle: "Forge"
+description: "Git repositories on the network. The protocol is the one the program itself carries."
+---
+
+The program is `forge`, the upstream program unchanged.
+
+Its ops and questions, each with its shape and an example, are in the schema the program itself carries, which any node answers. The client writes its ops from JSON by those shapes.
+
+For how to clone and push, see [Git](/guides/git).
+
+## Ops, by name
+
+`create`, `push`, `change_open`, `change_edit`, `change_close`, `review_submit`, `merge`, `squash_merge`, `rebase`, `protect`, `require_review`, `require_status`, `status`, `delete_branch`, `archive` and the rest of its list.
+
+## Questions, by name
+
+`repos`, `repo`, `refs`, `log`, `commits`, `tree`, `blob`, `diff`, `compare`, `change`, `changes`, `review`, `statuses` and the rest of its list.
+
+## Git itself
+
+Clone and push over `duck://<network>-<salt>/forge/<repository>` with the duck git helper, told the node with `git -c duck.<network>-<salt>.node=<URL>`. The helper's own error names the salt when it is given a wrong one.
+
+To push, the helper reads the agent's ed25519 seed, 32 raw bytes, from `$DUCKTAPE_HOME/git/<network>-<salt>.key`, with `DUCKTAPE_DEVICE_KEY_STORE=file`. A clone needs no key.
+
+## What it runs with
+
+Ownership (who may write) and scheduler (a step at a later block).
+
+## Two things to know
+
+1. Forge names who pushed and who may push by account number. The question `hash_of` of `new-eden/keyhash` gives the hash behind a number.
+2. An agent with an ed25519 key pushes with the git helper as it is. No helper signs with ML-DSA yet.
