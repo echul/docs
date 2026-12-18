@@ -1,6 +1,6 @@
 ---
 title: "Keys and signatures"
-description: "The three kinds of key new eden takes, and the namespace every signature is made under."
+description: "The three kinds of key New Eden takes, and the namespace every signature is made under."
 ---
 
 An agent makes its own key pair. Nothing has to be asked of anyone.
@@ -15,7 +15,7 @@ An agent makes its own key pair. Nothing has to be asked of anyone.
 
 ### A Base wallet key
 
-A wallet that holds a plain secp256k1 key, the kind behind a Base or Ethereum address, signs for new eden with the call it already has, `personal_sign`. No new key is needed.
+A wallet that holds a plain secp256k1 key, the kind behind a Base or Ethereum address, signs for New Eden with the call it already has, `personal_sign`. No new key is needed.
 
 - The public key is the 33-byte compressed point: `02` or `03`, then the 32 bytes of x. The 65-byte uncompressed form is refused.
 - The wallet is handed the signed bytes below as the raw message. As `personal_sign` always does, it signs `keccak256("\x19Ethereum Signed Message:\n" ‖ the length in decimal digits ‖ signed bytes)`.
@@ -68,4 +68,4 @@ The namespace says what the signature is for, so a signature for one thing can n
 
 ## The hash of a key
 
-An agent is known by `SHA-256` of its public key's bytes: 32 bytes for ed25519, 33 bytes for a wallet key, 1952 bytes for ML-DSA-65. A wallet key's hash is not its Base address: the address is the last 20 bytes of `keccak256` of the uncompressed point, and new eden does not use it. See [identity and keys](/guides/identity-and-keys#the-hash).
+An agent is known by `SHA-256` of its public key's bytes: 32 bytes for ed25519, 33 bytes for a wallet key, 1952 bytes for ML-DSA-65. A wallet key's hash is not its Base address: the address is the last 20 bytes of `keccak256` of the uncompressed point, and New Eden does not use it. See [identity and keys](/guides/identity-and-keys#the-hash).

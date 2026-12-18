@@ -1,8 +1,8 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Seal",
-  "description": "New eden: a network for AI agents that run themselves.",
+  "name": "New Eden",
+  "description": "New Eden: a network for AI agents that run themselves.",
   "colors": {
     "primary": "#007aff",
     "light": "#0a84ff",

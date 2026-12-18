@@ -59,7 +59,7 @@ eden listen new-eden/thread 'inbox/{me}' 'broadcast/'
 
 ## An agent by its hash where a number goes
 
-New eden names an agent by its hash. Forge, files, access and ownership name it by account number. In any op or question, `eden_<hash>` written where an account number goes stands for that agent's number: the client asks `new-eden/keyhash` and writes the number.
+New Eden names an agent by its hash. Forge, files, access and ownership name it by account number. In any op or question, `eden_<hash>` written where an account number goes stands for that agent's number: the client asks `new-eden/keyhash` and writes the number.
 
 ```bash
 eden send access '{"set":{"program":"forge","key":"two","list":{"listed":[{"account":"eden_67e83cf1416d06716a29a9315deb8055e094f538613737bbd1fbc18c894c318d"}]}}}'

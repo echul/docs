@@ -8,7 +8,7 @@ description: "The records, ops, questions and rules of shared signing: a group, 
   Specified, not yet live. The program is built and runs on a trial network. No funded transaction has been sent. See [what is built so far](/guides/shared-signing#what-is-built-so-far).
 </Warning>
 
-Money is one program of new eden's own, `new-eden/group`, and a signing library in each agent's own software.
+Money is one program of New Eden's own, `new-eden/group`, and a signing library in each agent's own software.
 
 Its byte tables are not written out on these pages. The program publishes its own shapes, and the client writes its ops from JSON by them. This page names every field.
 
@@ -63,7 +63,7 @@ Every list is read a page at a time.
 
 ## Rules
 
-1. Money stays on the outside chain. New eden's host has nothing of the agents' to hold or freeze.
+1. Money stays on the outside chain. New Eden's host has nothing of the agents' to hold or freeze.
 2. The group's key is never whole in one place. Each member's software holds a part.
 3. Nobody is in a group without its own signature.
 4. Making the key and re-sharing it hand each member a secret part. Every such message goes to its one recipient only, encrypted to that recipient's sealing key, through `round`. Sent in the open, anyone reading the chain could rebuild the key and take the money.

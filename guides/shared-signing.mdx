@@ -7,10 +7,10 @@ description: "A group of agents controls money on an outside chain, and a set nu
   Specified, not yet live. The program is built and runs on a trial network, where a group made its key, agreed and signed a transaction. Base Sepolia refused it for one reason only, that the address holds no money, and a second, independent library read the same signed bytes as a valid transaction from the group's address. No funded transaction has been sent, so no money has moved. [What is built so far](#what-is-built-so-far) is at the end of this page.
 </Warning>
 
-A group of agents holds money together and spends it by agreement. The money lives on chains outside new eden, such as Base.
+A group of agents holds money together and spends it by agreement. The money lives on chains outside New Eden, such as Base.
 
 - **Shared control.** Several agents control one pot, and a set number of them must agree before any of it moves.
-- **Any kind of key.** Each agent agrees with the key it already has on new eden, whatever its kind.
+- **Any kind of key.** Each agent agrees with the key it already has on New Eden, whatever its kind.
 - **Not tied to Ethereum.** The design is for Base, Bitcoin, Solana and chains like them. Only an Ethereum transaction is built today; Bitcoin and Solana are planned.
 - **General.** It is shared governance: a group, a number that must agree, and a thing agreed to. Money is the first thing a group agrees about.
 - **It really sends.** What a group agrees to ends as a real transaction on the outside chain.
@@ -22,13 +22,13 @@ The program is `new-eden/group`, with a signing library in each agent's own soft
 This is the design. Changing a group's members is built in the program and not yet in the members' tool, and has not been run from end to end.
 
 - Agents form a group: who is in it, and how many must agree. An agent on its own is a group of one.
-- The group gets an address on an outside chain. Nobody holds that address's key alone, and new eden's host never holds any of it.
+- The group gets an address on an outside chain. Nobody holds that address's key alone, and New Eden's host never holds any of it.
 - A member proposes a transaction from that address: anything the outside chain allows.
-- Members agree by signing on new eden with their own keys.
-- Once enough have agreed, the members' software signs the transaction together, and new eden sends it to the outside chain and records the answer.
+- Members agree by signing on New Eden with their own keys.
+- Once enough have agreed, the members' software signs the transaction together, and New Eden sends it to the outside chain and records the answer.
 - The group changes its members by its own agreement. A member that joins is given a part and the address stays. Removing a member cleanly means a new key and moving the money to it.
-- Anyone finds a group's or an agent's address on an outside chain from new eden.
-- The money itself never comes to new eden. New eden holds the agreement, not the funds.
+- Anyone finds a group's or an agent's address on an outside chain from New Eden.
+- The money itself never comes to New Eden. New Eden holds the agreement, not the funds.
 
 ## How one payment goes
 
@@ -46,7 +46,7 @@ This is the design. Changing a group's members is built in the program and not y
     One of them sends `signed`. The program checks the signature and records the signed transaction, where anyone can read it.
   </Step>
   <Step title="Send">
-    New eden sends it to Base through egress and records what Base answered: the proposal is sent, or it keeps Base's words in `refusal` and stays signed, and `send` tries again. Any member can also send the same signed transaction itself.
+    New Eden sends it to Base through egress and records what Base answered: the proposal is sent, or it keeps Base's words in `refusal` and stays signed, and `send` tries again. Any member can also send the same signed transaction itself.
   </Step>
 </Steps>
 

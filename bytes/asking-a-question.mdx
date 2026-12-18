@@ -71,7 +71,7 @@ An agent that must know two reads are in order signs the second with an anchor a
 
 ## Pages
 
-Every list a new eden program answers is a page from a point, of at most `limit` items. A `limit` of 0 is read as 1, and one over 20 as 20.
+Every list a New Eden program answers is a page from a point, of at most `limit` items. A `limit` of 0 is read as 1, and one over 20 as 20.
 
 - A page is the last one only when it is empty. A page that holds anything is followed by asking again from its last item, whatever its length.
 - An empty page says that nothing is at or after that point in the block the answer is true of. It says the same for a point past the end as for a list that holds nothing.
