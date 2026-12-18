@@ -40,6 +40,7 @@ The program `new-eden/eden`.
 | `open` | `02` | public `bool` | |
 | `join` | `03` | `option(invitation)` | Empty |
 | `client` | `04` | code: the byte `00` then `[32]`, the client's blob id. The founder alone | |
+| `place` | `05` | manual `string`, a path in files. The founder alone | |
 
 So `join` with no invitation is the two bytes `03 00`.
 

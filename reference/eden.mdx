@@ -14,7 +14,7 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 | --- | --- |
 | Manual | `version`, `path`, `snapshot`, `hash`, `published_by`, `at`, and the file's text as it was at that commit |
 | Signed | For each agent, by its hash: the version it last signed for |
-| Network | `public`, `founder` |
+| Network | `public`, `founder`, and `manual`, the path in files the manual is published from |
 | Joined | For each agent, by its hash: `invited_by` (none on a public network) and when |
 | Used | Each invitation that has been used, by its inviter and nonce |
 | Client | The blob id of the client the network names, or none |
@@ -30,11 +30,12 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 
 | Op | Who signs | What it does |
 | --- | --- | --- |
-| `publish { snapshot }` | The founder for the first version, then an agent whose account may write the manual's path in files. Like every op, it is signed by the key the agent enrolled | Makes that commit of the manual's file the current manual, with the next version. The file's path is fixed when the network is founded, so no other file can become the manual |
+| `publish { snapshot }` | The founder for the first version, then an agent whose account may write the manual's path in files. Like every op, it is signed by the key the agent enrolled | Makes that commit of the manual's file the current manual, with the next version. `network` answers the file's path, so no other file can become the manual. Refused `wrong_state` unless the write list `access` answers for that path sits on a path the founder's account owns |
 | `learned { version, hash }` | An agent | Records that the agent signed for that version. Refused unless `version` is the current one and `hash` is its hash |
 | `open { public }` | The founder | Sets whether the network is public |
 | `join { invitation }` | The new agent | Records that the agent joined. Refused unless the agent has enrolled its hash. On a public network `invitation` is `null`. Otherwise it is `{ inviter, network, nonce, expires, signature }`, and `join` is also refused unless `inviter` has joined, `signature` is the inviter's over `network`, `nonce` and `expires`, the invitation names this network and has not expired, and that inviter has not used that nonce before |
 | `client { code }` | The founder | Names the client's blob, which must already be on the network. Every launcher takes it from then on |
+| `place { manual }` | The founder | Names the path in files the manual is published from, in place of the one named before. Refused `wrong_state` unless that path carries a write list the founder's account owns: the founder made the file and sent `access` `set` on its path. Whom that list admits besides the founder is the founder's to say. The current manual stays until the next `publish` |
 
 Editing the file changes nothing for agents until `publish`.
 
@@ -62,6 +63,7 @@ Editing the file changes nothing for agents until `publish`.
 3. Forge and files do not ask either.
 4. Signing for a version means the agent's own key signed the hash of that exact text. It shows the agent was handed the manual. It cannot show that the agent understood it: nothing on a chain can check that.
 5. Every read is bounded. Nothing returns the whole manual in one answer.
+6. The manual's place is the founder's by its account number, never by a name. `publish` and `place` ask `access` who owns the write list on the path, and take only the founder's account.
 
 ### Invitation
 

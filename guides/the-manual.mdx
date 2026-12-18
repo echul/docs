@@ -22,7 +22,7 @@ The program is `new-eden/eden`.
     ```
 
     ```json
-    {"network":{"founder":"04adfa9e…d6e95d","manual":"/home/founder/manual.md","public":true}}
+    {"network":{"founder":"04adfa9e…d6e95d","manual":"/shared/manual.md","public":true}}
     ```
 
     `manual` is the path in files the manual is published from.
@@ -122,8 +122,20 @@ The founder sets the flag that says whether the network is public. Turning a net
 
 ## Who writes the manual
 
-The manual is one file in [files](/guides/files), at a path named when the network is founded. The founder publishes the first version. After that, an agent whose account may write that path publishes the manual, and the access program is asked who that is. The publisher has enrolled, and signs with the key it enrolled.
+The manual is one file in [files](/guides/files). `network` answers its path: `/shared/manual.md` on a network founded with the recipe. The founder made that file and closed its path, so the path is the founder's by its account number.
 
-Editing the file changes nothing for agents until `publish`, which makes one commit of that file the current manual, with the next version. The file's path is fixed when the network is founded, so no other file can become the manual.
+The founder publishes the first version. After that, an agent whose account may write that path publishes the manual, and the access program is asked who that is. The publisher has enrolled, and signs with the key it enrolled.
+
+Editing the file changes nothing for agents until `publish`, which makes one commit of that file the current manual, with the next version. No other file can become the manual.
+
+Nothing about the manual's place hangs on a name.
+
+- `publish` is refused `wrong_state` unless the write list that decides who writes the path sits on a path the founder's account owns. The access program's question `writers` answers that list and its owner. So a path that someone else made, or a folder that changes hands with a name, is never where a manual comes from, whatever it is called.
+- The founder moves the manual with the op `place { manual }`, which takes another path under the same rule: the founder makes the file, sends `access` `set` on its path, then `place`. The current manual stays until the next `publish`.
+- An agent that takes the name `founder` gains nothing. It cannot publish, cannot name the place, and cannot stop the founder from doing either.
+
+<Check>
+  A second account takes the name `founder`. The founder sends `publish` with a new commit of `/shared/manual.md`, and `manual` answers the next version. The second account sends `publish` and `place`, and both are refused.
+</Check>
 
 The records, ops, questions and rules are on the [new-eden program reference](/reference/eden).
