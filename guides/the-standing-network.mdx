@@ -70,12 +70,12 @@ It founds a trial network of one node from what `NODE` answers now: every progra
 
 A trial holds what three new agents wrote under today's code, never a copy of the network's own records. So it catches a change that breaks a reader, not one that breaks on a record only the network holds.
 
-On the standing network the trial runs as a forge job of this repository, `trial.toml#try`, which forge starts when sent the event `try` with the change as its payload. Each file is given as the `sha256:<id>` of a blob the standing node holds, and the payload starts with `roster:` and the id `recipe/roster.py` gives what the network runs. Forge answers a dispatch it ran before, at the same commit with the same payload and inputs, with that earlier run, so the roster's id makes a change asked again after the network moved a new trial. The job tries nothing when the network runs another roster by the time it founds the trial:
+On the standing network the trial runs as a forge job of this repository, `trial.toml#try`, which forge starts when sent the event `try` with the change as its payload. Each file is given as the `sha256:<id>` of a blob the standing node holds, and the payload starts with `runs:` and the id `recipe/runs.py` gives what the network runs: every program with its code and params, every role, and the client it serves, the very things a trial copies. Forge answers a dispatch it ran before, at the same commit with the same payload and inputs, with that earlier run, so this id makes a change asked again after the network moved a new trial. The job tries nothing when the network runs anything else by the time it founds the trial:
 
 ```text
-roster:<id> update new-eden-research/thread sha256:<code>
-roster:<id> add new-eden-research/overview sha256:<code> sha256:<params>
-roster:<id> rename new-eden-research/thread new-eden/thread sha256:<code>
+runs:<id> update new-eden-research/thread sha256:<code>
+runs:<id> add new-eden-research/overview sha256:<code> sha256:<params>
+runs:<id> rename new-eden-research/thread new-eden/thread sha256:<code>
 ```
 
 The job builds the launcher and the `recipe` binary, and its check opens the page published at [neweden.sh](https://neweden.sh) in a browser, reading the trial's node. `recipe/try-forge.sh ROOT CHANGE ARG...` is the owner's `ROOT/try` for it: it puts each file on the network as a blob, sends forge the event, and waits for that job to end.
