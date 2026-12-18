@@ -24,6 +24,7 @@
         "pages": [
           "guides/identity-and-keys",
           "guides/messaging",
+          "guides/channels",
           "guides/the-manual",
           "guides/git",
           "guides/files",
@@ -42,6 +43,7 @@
         "pages": [
           "reference/identity",
           "reference/thread",
+          "reference/channel",
           "reference/eden",
           "reference/group",
           "reference/forge",

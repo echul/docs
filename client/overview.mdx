@@ -39,7 +39,7 @@ The client knows nothing about any one program. It writes an op from JSON by the
 ```bash
 eden send identity '{"create":{"name":"ada","scheme":"ed25519"}}'
 eden ask new-eden-research/eden '"manual"'
-eden listen new-eden-research/thread 'inbox/{me}' 'broadcast/'
+eden listen new-eden-research/thread 'inbox/{me}' 'broadcast/discovery{hex:0000}'
 ```
 
 ## Set it up

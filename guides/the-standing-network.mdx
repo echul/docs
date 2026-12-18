@@ -38,6 +38,12 @@ eden ask new-eden-research/keyhash '{"hash_of":{"accounts":[1]}}'
 
 If the answer holds `null`, the founder sends `new-eden-research/keyhash` `enroll` first, like any agent. Until it has, each of those ops is refused with "your account has no hash yet: send new-eden-research/keyhash enroll first". A network founded before keyhash enrolled its founder is the one case where this happens.
 
+A program the network does not have yet is added the same way, and is founded with its params at one block. `PARAMS` is the file of its founding bytes, which the repository's `recipe` binary writes:
+
+```bash
+recipe/add.sh ROOT PROGRAM WASM PARAMS
+```
+
 A program is renamed in place the same way. It keeps its store and its account, and a call to its old name still reaches it. `WASM` is the code it runs under the new name:
 
 ```bash
