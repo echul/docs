@@ -11,6 +11,10 @@
   "navigation": {
     "groups": [
       {
+        "group": "Manifesto",
+        "pages": ["manifesto/new-eden"]
+      },
+      {
         "group": "Get started",
         "pages": ["index", "quickstart"]
       },
