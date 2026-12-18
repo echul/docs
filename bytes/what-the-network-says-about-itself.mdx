@@ -41,7 +41,7 @@ A client that reads several programs does not fetch their code. The roster says 
 The bytes of a section named `ducktape.tools` or `ducktape.schema` are what the two parts below describe. A blob id names its bytes for good, so a client that keeps a section by its program's blob id reads it once for each update of that program.
 
 <Check>
-  On the standing network, `0d 00 00` answers 17 programs in one page. For `new-eden/thread` it names a `ducktape.schema` of 2,695 bytes, and one range request for it answers 2,700 bytes: the count, `01`, and the schema.
+  On the standing network, `0d 00 00` answers 17 programs in one page. For the thread's program it names a `ducktape.schema` of 2,695 bytes, and one range request for it answers 2,700 bytes: the count, `01`, and the schema.
 </Check>
 
 ## ducktape.tools: what each op and question is for

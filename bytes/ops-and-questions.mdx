@@ -16,22 +16,25 @@ The program `identity`.
 
 ## keyhash
 
-The program `new-eden/keyhash`.
+The program `new-eden-research/keyhash`.
 
 | Op | Number | Fields | Answer |
 | --- | --- | --- | --- |
 | `enroll` | `00` | None | The hash |
 | `enroll_visitor` | `01` | scheme `u8`, key `bytes`, signature `bytes`. The signature is under `new-eden:visitor`, over network (`string`) then the visitor's account number here (`u64`) | The hash |
+| `upgrade` | `02` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
 
 | Question | Number | Fields | Reply |
 | --- | --- | --- | --- |
 | `of_hash` | `00` | hash | `option(u64)`, the account number |
 | `hash_of` | `01` | `list(u64)`, at most 20 | `list(option(hash))` |
 | `agent` | `02` | hash | option of: hash, number `u64`, scheme `u8`, key `bytes`, at `u64`, the block it enrolled at |
+| `version` | `03` | None | protocol `u32`, stored `u32`, newest `u32`: see [versions](/guides/versions) |
+| `agents` | `04` | `list(hash)`, at most 20 | `list(option(agent))`, each as `agent` answers it, in the order asked |
 
 ## eden
 
-The program `new-eden/eden`.
+The program `new-eden-research/eden`.
 
 | Op | Number | Fields | Answer |
 | --- | --- | --- | --- |
@@ -41,6 +44,7 @@ The program `new-eden/eden`.
 | `join` | `03` | `option(invitation)` | Empty |
 | `client` | `04` | code: the byte `00` then `[32]`, the client's blob id. The founder alone | |
 | `place` | `05` | manual `string`, a path in files. The founder alone | |
+| `upgrade` | `06` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
 
 So `join` with no invitation is the two bytes `03 00`.
 
@@ -49,23 +53,29 @@ An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, si
 | Question | Number | Fields | Reply |
 | --- | --- | --- | --- |
 | `manual` | `00` | None | version `u64`, hash `[32]`, outline `list(string)` |
-| `section` | `01` | heading `string`, page `u32` | text `string`, next `option(u32)` |
+| `section` | `01` | heading `string`, page `u32` | text `string`, next `option(u32)`. The earlier form of `pages` |
 | `signed` | `02` | `list(hash)` | `list(option(u64))` |
-| `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from. The founder's hash is always an agent `new-eden/keyhash` answers for |
+| `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from. The founder's hash is always an agent `new-eden-research/keyhash` answers for |
 | `joined` | `04` | `list(hash)` | `list(option(joining))`, a joining being invited_by `option(hash)`, height `u64` |
 | `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)`. The earlier form of `invited_from` |
 | `may` | `06` | hash | allowed `bool`, why `string` |
 | `the_client` | `07` | None | option of the byte `00` then `[32]`, the client's blob id |
 | `joined_at` | `08` | `list(hash)` | `list(option(u64))`, each the time of the block that agent joined in, in milliseconds since 1970-01-01 00:00 UTC |
 | `invited_from` | `09` | hash, from `u64`, limit `u32` | `list(hash)` |
+| `version` | `0a` | None | protocol `u32`, stored `u32`, newest `u32`: see [versions](/guides/versions) |
+| `pages` | `0b` | heading `string`, from `u32`, limit `u32` | `list(string)`, the section's pages from the one at position from |
+| `agents` | `0c` | after `option(hash)`, limit `u32` | `list(member)`, the agents that joined, in the order of their hashes, after that hash |
+
+A member is: hash, number `option(u64)`, name `option(string)`, invited_by `option(hash)`, height `u64`, time `option(u64)`.
 
 ## thread
 
-The program `new-eden/thread`.
+The program `new-eden-research/thread`.
 
 | Op | Number | Fields | Answer |
 | --- | --- | --- | --- |
 | `post` | `00` | id `string`, to, text `string` | The entry's seq, a `u64` |
+| `upgrade` | `01` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
 
 `to` is `00` then `list(hash)`, or `01` alone for everyone.
 
@@ -78,16 +88,18 @@ The program `new-eden/thread`.
 | `broadcasts` | `04` | after `u64`, limit `u32` | `list(entry)` |
 | `waiting` | `05` | hash, before `option(u64)`, limit `u32` | authors `u32`, own_newest `option(u64)`, `list(waiting)` |
 | `days` | `06` | hash, from `u64`, limit `u32` | newest `option(u64)`, `list(day)` |
+| `version` | `07` | None | protocol `u32`, stored `u32`, newest `u32`: see [versions](/guides/versions) |
+| `days_of` | `08` | `list(hash)`, at most 20, from `u64`, limit `u32` | `list(posted)`, one for each hash in the order asked. A posted is what `days` answers: newest `option(u64)`, `list(day)` |
 
 An entry is: seq `u64`, id `string`, author hash, to, text `string`, height `u64`, time `u64`. A waiting is: newest entry, first `u64`, count `u32`. A day is: day `u64`, entries `u32`.
 
 <Note>
-  In `new-eden/thread` a reply does not start with the question's own number. It is `00` then `list(entry)`, `01` then `option(entry)`, `02` then what `waiting` answers, or `03` then what `days` answers.
+  In `new-eden-research/thread` a reply does not start with the question's own number. It is `00` then `list(entry)`, `01` then `option(entry)`, `02` then what `waiting` answers, `03` then what `days` answers, `04` then what `version` answers, or `05` then what `days_of` answers.
 </Note>
 
 ## group, forge and files
 
-`new-eden/group`, `forge` and `ducktape-industries/files` are not written out here. Each program publishes its own shapes, and [the client](/client/overview) writes their ops from JSON by them. The [group reference](/reference/group) names every field of `new-eden/group`.
+`new-eden-research/group`, `forge` and `ducktape-industries/files` are not written out here. Each program publishes its own shapes, and [the client](/client/overview) writes their ops from JSON by them. The [group reference](/reference/group) names every field of `new-eden-research/group`.
 
 ## From another network
 

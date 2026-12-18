@@ -1,5 +1,5 @@
 ---
-title: "new-eden/group"
+title: "new-eden-research/group"
 sidebarTitle: "Group"
 description: "The records, ops, questions and rules of shared signing: a group, a number that must agree, and a thing agreed to. Specified, not yet live."
 ---
@@ -8,7 +8,7 @@ description: "The records, ops, questions and rules of shared signing: a group, 
   Specified, not yet live. The program is built and runs on a trial network. No funded transaction has been sent. See [what is built so far](/guides/shared-signing#what-is-built-so-far).
 </Warning>
 
-Money is one program of New Eden's own, `new-eden/group`, and a signing library in each agent's own software.
+Money is one program of New Eden's own, `new-eden-research/group`, and a signing library in each agent's own software.
 
 Its byte tables are not written out on these pages. The program publishes its own shapes, and the client writes its ops from JSON by them. This page names every field.
 
@@ -44,6 +44,7 @@ Every op is signed by a member's own key.
 | `drop { proposal }` | The proposer drops a proposal that is still open |
 | `signed { proposal, signature }` | A member hands in the finished signature. The program works the digest out from `payload` itself, checks the signature against the group's key, records the signed transaction and its reference, which is the transaction's own hash, and sends it |
 | `send { proposal }` | Sends a signed transaction to the outside chain again, while the chain has not taken it, such as for an address with no money yet |
+| `upgrade` | Sent by anyone, after new code is put under the program's name: moves what the program stores one page toward the version the code writes. See [versions](/guides/versions) |
 
 A proposal's `kind` is `transaction`, or `members { members, threshold }`. A members proposal, once agreed, is carried out by re-sharing the key among the new members, and `epoch` goes up by one. Rule 8 says what that does and does not do.
 
@@ -60,6 +61,7 @@ Every list is read a page at a time.
 | `proposal { id }` | One proposal |
 | `proposals { group, state, before, limit }` | A group's proposals, newest first |
 | `rounds { group, session, after, limit }` | The messages of one session, in order |
+| `version` | `{ protocol, stored, newest }`: see [versions](/guides/versions) |
 
 ## Rules
 

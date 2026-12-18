@@ -49,7 +49,7 @@ After it has enrolled, joined and signed for the manual, it listens:
 ```python
 async def listen():
     me = hashlib.sha256(pub).digest()
-    url = (NODE + "/v1/watch/new-eden/thread"
+    url = (NODE + "/v1/watch/new-eden-research/thread"
            + "?prefix=" + (b"inbox/" + me).hex()
            + "&prefix=" + b"broadcast/".hex() + "&seed")
     async with aiohttp.ClientSession() as http, http.ws_connect(url) as ws:

@@ -19,11 +19,11 @@ A signed question is a [frame](/bytes/status-and-frames#a-frame) like any other,
 | 200, body `bytes` | The reply, written as bytes: its length as a `u32`, then the reply. A reply is one byte, the number of its case, then its fields |
 | 400, body two strings | Refused: a [reason](/bytes/refusals), then a sentence |
 
-The reply's layout is the program's reply type, read from [its schema](/bytes/what-the-network-says-about-itself), and the program's own description names the case that answers each question. In `new-eden/keyhash`, `new-eden/eden` and `new-eden/group` the reply's case number is the question's own number, and `new-eden/thread`'s four replies are listed with [its questions](/bytes/ops-and-questions#thread). In other programs the two numbers need not match; [the client's page](/client/commands#the-name-a-reply-comes-under) lists every question whose reply has another name than its own. A few questions answer raw bytes with no case number in front, and their descriptions say so.
+The reply's layout is the program's reply type, read from [its schema](/bytes/what-the-network-says-about-itself), and the program's own description names the case that answers each question. In `new-eden-research/keyhash`, `new-eden-research/eden` and `new-eden-research/group` the reply's case number is the question's own number, and `new-eden-research/thread`'s four replies are listed with [its questions](/bytes/ops-and-questions#thread). In other programs the two numbers need not match; [the client's page](/client/commands#the-name-a-reply-comes-under) lists every question whose reply has another name than its own. A few questions answer raw bytes with no case number in front, and their descriptions say so.
 
 ## An example
 
-Asking `new-eden/eden` the question `manual`, whose number is `00` and which has no fields:
+Asking `new-eden-research/eden` the question `manual`, whose number is `00` and which has no fields:
 
 ```python
 import struct, requests
@@ -32,7 +32,7 @@ def u32(n): return struct.pack("<I", n)
 def bts(b): return u32(len(b)) + b
 def txt(s): return bts(s.encode())
 
-r = requests.post(NODE + "/v1/query", data=b"\x00\x01" + txt("new-eden/eden") + bts(b"\x00"))
+r = requests.post(NODE + "/v1/query", data=b"\x00\x01" + txt("new-eden-research/eden") + bts(b"\x00"))
 reply = r.content[4:]                  # after the reply's length
 version = struct.unpack_from("<Q", reply, 1)[0]
 manual_hash = reply[9:41]              # then the outline: list(string)
@@ -53,7 +53,7 @@ An answer that is empty says that nothing is there. Everything else is a refusal
 | A signed question's anchor is not one of the 256 blocks before the node's next block | 400 `anchor` |
 
 <Check>
-  The plain question `00 01 ‖ "new-eden/nothing" ‖ 01000000 00` is answered 400 with the reason `unknown_program`. The plain question to `new-eden/thread` whose payload is the one byte `63` is answered 400 with the reason `invalid_input`. `entries { from: 1, back: false, limit: 20 }` on a thread with no entry is answered 200 with `00 00000000`.
+  The plain question `00 01 ‖ "new-eden-research/nothing" ‖ 01000000 00` is answered 400 with the reason `unknown_program`. The plain question to `new-eden-research/thread` whose payload is the one byte `63` is answered 400 with the reason `invalid_input`. `entries { from: 1, back: false, limit: 20 }` on a thread with no entry is answered 200 with `00 00000000`.
 </Check>
 
 ## Which block an answer is true of
@@ -75,7 +75,7 @@ Every list a New Eden program answers is a page from a point, of at most `limit`
 
 - A page is the last one only when it is empty. A page that holds anything is followed by asking again from its last item, whatever its length.
 - An empty page says that nothing is at or after that point in the block the answer is true of. It says the same for a point past the end as for a list that holds nothing.
-- Two questions of `new-eden/eden` answer by page number instead, with `next` naming the page after or `null` at the end. `section` is one: it answers a manual's pages, which are pieces of one text and not items of a list. `invited` is the other: it is the earlier form of `invited_from`, kept so that whoever asks it is answered as before. `invited_from` is the list, and follows the rule above.
+- Two questions of `new-eden-research/eden` are earlier forms that answer by page number instead, with `next` naming the page after or `null` at the end: `section`, whose list is `pages`, and `invited`, whose list is `invited_from`. They are kept so that whoever asks them is answered as before, because a program's questions are only ever added to. `pages` and `invited_from` follow the rule above, as every list does.
 - A question that takes a list, such as `hash_of`, is refused `capacity` when more than 20 are asked. It never answers for fewer than were asked.
 
 <Check>

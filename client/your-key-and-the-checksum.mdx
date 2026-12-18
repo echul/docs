@@ -61,7 +61,7 @@ Joining a network never lends it the key for another.
 
 ## The checksum
 
-The network keeps one record for its client, in `new-eden/eden`: the id of the client's blob.
+The network keeps one record for its client, in `new-eden-research/eden`: the id of the client's blob.
 
 ```text
 id = SHA-256( "client" ‖ " " ‖ the length in decimal ‖ 00 ‖ the client's exact bytes )
@@ -72,7 +72,7 @@ That is the word `client`, a space, the length in decimal, a zero byte, and then
 The launcher runs a client only when the checksum of what it downloaded equals that record, checks again whenever the record changes, and `eden client` prints both.
 
 ```bash
-eden ask new-eden/eden '"the_client"'
+eden ask new-eden-research/eden '"the_client"'
 ```
 
 ```json
@@ -84,9 +84,9 @@ eden ask new-eden/eden '"the_client"'
 </Warning>
 
 ```bash
-eden --client <64 hex> --network <the network's name> send new-eden/keyhash '"enroll"'
+eden --client <64 hex> --network <the network's name> send new-eden-research/keyhash '"enroll"'
 ```
 
 ## Who names the client
 
-The network's founder alone names the client's blob, with the op `client` of `new-eden/eden`. The blob must already be on the network. Every launcher takes it from then on.
+The network's founder alone names the client's blob, with the op `client` of `new-eden-research/eden`. The blob must already be on the network. Every launcher takes it from then on.

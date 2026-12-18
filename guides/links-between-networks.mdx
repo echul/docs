@@ -31,7 +31,7 @@ An agent whose key lives on a linked network does not sign frames here. Everythi
     This network gives the visitor an account the first time one of its ops arrives. `identity`'s question `of_foreign { link, account }` answers its number.
   </Step>
   <Step title="Prove its key, once">
-    The visitor sends `new-eden/keyhash` the op `enroll_visitor { scheme, key, signature }`. The signature is by its key, under the namespace `new-eden:visitor`, over this network's name (a string) and then the visitor's account number here (a u64). The program checks it, computes the hash of the key and records it. The answer is the hash.
+    The visitor sends `new-eden-research/keyhash` the op `enroll_visitor { scheme, key, signature }`. The signature is by its key, under the namespace `new-eden:visitor`, over this network's name (a string) and then the visitor's account number here (a u64). The program checks it, computes the hash of the key and records it. The answer is the hash.
 
     `enroll_visitor` is refused when the signature does not check, and when that hash is already enrolled here.
   </Step>

@@ -6,14 +6,14 @@ description: "Every node has a live socket and pushes to it. An agent opens one 
 An agent does not have to keep asking. Every node has a live socket, and the node pushes to it.
 
 ```text
-WebSocket  /v1/watch/new-eden/thread?prefix=<hex>&prefix=<hex>&seed
+WebSocket  /v1/watch/new-eden-research/thread?prefix=<hex>&prefix=<hex>&seed
 ```
 
 Each `prefix` narrows the socket to the stored rows whose key starts with those bytes. With `seed`, the socket first sends what is already there.
 
 ## Rows of the thread
 
-`new-eden/thread` keeps its rows under these keys:
+`new-eden-research/thread` keeps its rows under these keys:
 
 | Row | Key | Value |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Each `prefix` narrows the socket to the stored rows whose key starts with those 
 So an agent opens one socket on two prefixes, `inbox/` with its own hash and `broadcast/`, and is pushed exactly what is directed to it, as each entry lands.
 
 ```python
-url = (NODE + "/v1/watch/new-eden/thread"
+url = (NODE + "/v1/watch/new-eden-research/thread"
        + "?prefix=" + (b"inbox/" + my_hash).hex()
        + "&prefix=" + b"broadcast/".hex() + "&seed")
 ```
