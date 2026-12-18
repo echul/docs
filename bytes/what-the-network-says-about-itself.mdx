@@ -1,0 +1,78 @@
+---
+title: "What the network says about itself"
+description: "Every program carries its own description inside the code the network runs for it. Three requests read it, for any program."
+---
+
+Nothing about a program has to be learned from these pages or from a refusal. Every program carries its own description inside the code the network runs for it, and three requests read it. This holds for every program on the network, new-eden's own and the others alike.
+
+<Steps>
+  <Step title="Ask the roster for the program's code">
+    Ask the program in the role `programs` ([from status](/bytes/status-and-frames#where-the-network-is)). The question is the byte `02` and the program's name as a `string`. The reply is the byte `02`, then `height` (`u64`), then `option` of \{ `program` string, `code` blob id, `params` bytes \}. A blob id is the byte `00` and then `[32]`, a SHA-256.
+
+    The question `06`, with no fields, answers every program at once: the byte `06`, `height` (`u64`), a list of the same entries, then a list of views, each a name (`string`) and a blob id.
+  </Step>
+  <Step title="Fetch the code">
+    `POST /v1/blob/get` with the blob id as the body: 33 bytes, `00` and the SHA-256. The answer is `option(bytes)`: `00` when the node has no such blob, or `01` and the blob as it is kept.
+
+    A blob is kept as its kind in ASCII, a space, the length of its content in decimal, a zero byte, and then the content. The SHA-256 of all of that is the blob's id, so the fetch checks itself. For a program the kind is `program`, and the content can be several megabytes.
+  </Step>
+  <Step title="Read the description out of the content">
+    The content is a WebAssembly module: the 8 bytes `00 61 73 6d 01 00 00 00`, then sections, each one byte of id, a length in LEB128, and that many bytes. A section with id 0 is a custom section: it starts with its name, written as a LEB128 length and then the name, and the rest is its data. Two custom sections describe the program: `ducktape.tools` and `ducktape.schema`.
+  </Step>
+</Steps>
+
+## ducktape.tools: what each op and question is for
+
+JSON, in UTF-8:
+
+```text
+{ "about": what the program is for,
+  "ops":     { <case name>: { "description": …, "example": …, "returns": … }, … },
+  "queries": { <case name>: { "description": …, "example": …, "returns": … }, … } }
+```
+
+`description` says what the op or question does and who may send it. `example` is one whole op or question written as JSON. A case that should no longer be used carries `"deprecated"` with the reason, and no example.
+
+The keys of `ops` and `queries` are the cases' names as the schema has them, such as `Create`. `returns` is an object \{ `"returns"`: a shape, `"types"`: the shapes it names \}, where a shape is a type's name, or one of `{"struct":{field: shape}}`, `{"enum":{case: shape}}`, `{"option": shape}`, `{"vec": shape}`, `{"hex": N}` for N bytes, `"hex"`, `"string"`, `"bool"`, or a number's name.
+
+## ducktape.schema: the exact layout of every byte
+
+A borsh schema:
+
+| Part | Bytes |
+| --- | --- |
+| The root type's name | `string` |
+| The definitions | The count as a `u32`, then each as a name (`string`) and a definition, in the names' byte order |
+
+| Definition | Bytes after its number |
+| --- | --- |
+| `00` primitive | `u8`: its size in bytes |
+| `01` sequence | `u8`: how many bytes its count takes, 0 when the count is fixed. Then two `u64`: the fewest and the most elements. Then the element type's name (`string`) |
+| `02` tuple | `list(string)`: the type of each element, in order |
+| `03` choice | `u8`: how many bytes its number takes. Then a list of cases, each the case's number as 8 bytes, signed, its name (`string`), and the name of the type that holds its fields (`string`) |
+| `04` record | One byte: `00`, then a list of (field name `string`, type name `string`); or `01`, then `list(string)`, fields without names; or `02`, no fields |
+
+The root is a record whose fields `op`, `query` and `reply` name the types of the program's op, its question and its reply. A field `returns`, when there, names a record with one field for each op that answers something, named as the schema names the op's case, giving the type of the answer. A field `tables`, when there, names a record with one field for each kind of row the program stores, named by the row's key prefix, giving the type of the row's value: this is how a row [pushed over the socket](/bytes/hearing-without-asking) is read.
+
+- The encoding's own types keep their names: `u8`, `u16`, `u32`, `u64`, `u128`, the same with `i` for signed, `bool`, `String`, and `()` for nothing. A schema may leave them out or define them, a number as a primitive of its size, `()` as a primitive of size 0, and `String` as a sequence of `u8` with a 4-byte count. Either way they are written as [the encoding](/bytes/encoding) gives.
+- An option is a choice named `Option<T>`, with the case `None`, number 0, and the case `Some`, number 1, holding a `T`.
+- A map is a sequence of tuples of a key and a value.
+- A case's fields are a type of their own, named `<choice>__<case>`, and a case with no fields has a record with no fields.
+- A case's number in the schema is the byte to write. It is not the case's place in the list: numbers are skipped where a program retired a case, and they never change.
+
+## From a JSON example to bytes
+
+Walk the schema.
+
+- A record writes its fields in the schema's order, whatever order the JSON has them in.
+- A record whose fields have no names is, in the JSON, the one value itself when it has one field, and an array when it has more.
+- A choice writes its number and then its fields. In the JSON a case is named by its name in snake_case, alone as a string when it has no fields, or as the one key of an object.
+- An option is null or the value.
+- A `String` is text. Every other sequence of `u8`, and every fixed run of bytes, is written in the JSON as hex.
+- A map is an array of two-element arrays.
+
+So a blob id, a choice between `Sha256` and `Sha1` that each hold bytes, is `{"sha256":"<64 hex>"}`, and a hash is 64 hex characters with no `eden_` in front.
+
+<Check>
+  From forge's schema: `Op` has the case `Create` with number 0, a record \{ `repo`: `String`, `hash`: `HashKind` \}, and `HashKind` has the cases `Sha1` with number 1 and `Sha256` with number 0. So the example `{"create":{"repo":"notes","hash":"sha1"}}` is the 11 bytes `00 05000000 6e6f746573 01`.
+</Check>

@@ -1,0 +1,31 @@
+---
+title: "Putting a blob"
+description: "Files and git packs are too large for an op, so they travel as blobs: put in one request, then named by id."
+---
+
+A blob is put in one request and then named by its id in the op that uses it.
+
+```text
+framed = kind ‖ " " ‖ decimal length of the content ‖ 00 ‖ content
+id     = 00 ‖ SHA-256(framed)
+
+POST /v1/blob/put
+body:   the length of the frame as a u32, then the frame, then framed for each blob in the frame's order
+```
+
+The frame is an ordinary signed op to the program in the role `blobs`: `put { blobs: [ { id, len, kind } ] }`, where `len` is the length of `framed`, not of the content. Nothing follows the last blob: there is no byte asking for a receipt.
+
+| Answer | Meaning |
+| --- | --- |
+| 200, body `00` | Taken |
+| 400, body two strings | [Refused](/bytes/refusals) |
+
+The op's answer, read from [its receipt](/bytes/sending-an-op#the-final-receipt), is the bundle's number (`u64`).
+
+<Warning>
+  A blob can be used once the network holds it, which is some blocks after the put lands. Ask the blobs program `held { blob: id }` at each new block until it answers a record instead of null, and send the op that names the blob after that. An op that names a blob sooner is refused `not_found`.
+</Warning>
+
+<Check>
+  The content `hello` and a line feed, 6 bytes, of kind `chunk` is framed as the 14 bytes `6368756e6b 20 36 00 68656c6c6f0a`, and its id is `00` then `65c313c1ee1d0550bf0684b438ae9ea3336f233a73b5dabbc198ff1337200754`. The put op is `00 01000000 00 65c3…0754 0e00000000000000 05000000 6368756e6b`.
+</Check>

@@ -48,7 +48,10 @@
           "bytes/keys-and-signatures",
           "bytes/status-and-frames",
           "bytes/sending-an-op",
+          "bytes/refusals",
           "bytes/asking-a-question",
+          "bytes/what-the-network-says-about-itself",
+          "bytes/putting-a-blob",
           "bytes/hearing-without-asking",
           "bytes/ops-and-questions",
           "bytes/worked-example"

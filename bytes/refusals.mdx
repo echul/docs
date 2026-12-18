@@ -1,0 +1,24 @@
+---
+title: "Refusals"
+description: "Every refusal is a reason from a fixed set and a sentence. The reason says what to do about it."
+---
+
+Every refusal, from the node or from a program, at the door or in a receipt, is the same two strings: a short reason and a sentence. The reason is one of a fixed set and says what the sender should do about it. The sentence is for reading and may change.
+
+| Reason | What to do |
+| --- | --- |
+| `unknown_program` | Nothing runs under that name on this network |
+| `protocol` | The bytes do not read as that program's op or question |
+| `anchor` | The frame's anchor is too old, or not a block of this chain. Read status and sign again |
+| `duplicate` | This exact frame was already taken. Its first sending stands |
+| `not_found` | Name a thing that exists |
+| `already_exists` | It is already there. Treat the making as done, or use another name |
+| `stale` | What was sent is behind the program. Read again and retry |
+| `wrong_state` | The thing exists but is in a state that refuses this. Change its state first |
+| `invalid_input` | Fix the request. Sending it again unchanged never works |
+| `capacity` | A count or size limit is hit. Send less |
+| `not_yet` | Wait. The same request works after the point the sentence names |
+| `exhausted` | Permanent. It can never be done again |
+| `unauthorized` | This sender may not do this to this thing |
+| `unsupported` | This network does not offer it |
+| `trap`, `corrupt`, `unexpected_reply` | A fault in a program or its state. It is for whoever runs the network |

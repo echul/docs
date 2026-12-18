@@ -32,26 +32,50 @@ The bytes of an entry are on [the bytes of each op and question](/bytes/ops-and-
 
 ## What the node sends
 
-Every message the node sends is binary, and is one of:
+The node sends binary messages and WebSocket pings. A binary message is one of:
 
 | Number | Message | Fields |
 | --- | --- | --- |
-| `01` | A block that wrote under a prefix | `height` u64, `root` [32], `writes` list of (key `bytes`, value `option(bytes)`), then a list that is empty unless a question was left standing |
-| `03` | Rows already there, sent first when `seed` is given | `height` u64, `entries` list of (key `bytes`, value `bytes`) |
-| `04` | The end of those rows | `height` u64 |
+| `00` | The answer to a question left standing | the question's number `u32`, `height` u64, outcome |
+| `01` | A block that wrote under a prefix, or changed a standing answer | `height` u64, `root` [32], `writes` list of (key `bytes`, value `option(bytes)`), `answers` list of (`u32`, outcome) |
+| `02` | Sent only on a socket opened with `flushed`, which these pages do not use | |
+| `03` | Rows already there | `height` u64, `entries` list of (key `bytes`, value `bytes`) |
+| `04` | The end of the rows already there | `height` u64 |
 
-In a message `03`, `height` is the height the socket opened at, not the entry's own. The entry's own height is inside its value.
+A value of none in `writes` is a row removed. In a message `03`, `height` is the height the socket opened at, not the entry's own. The entry's own height is inside its value. A row's value is read by the type the program's schema gives for its key prefix, under [`tables`](/bytes/what-the-network-says-about-itself#ducktape-schema-the-exact-layout-of-every-byte).
+
+## The order of messages
+
+The order is fixed, so two clients hear the same thing.
+
+1. With `seed`, the node sends the rows already there as soon as the socket opens, at the newest block's height. It takes the prefixes in the order the address gave them. For each prefix it sends at least one `03`, in key order, with at most 1025 rows in each. A `03` with exactly 1025 rows is followed by another for the same prefix, and one with fewer is that prefix's last, so a prefix with no rows sends one `03` with an empty list. After the last prefix's last `03` comes one `04`. Every one of these carries the same height, and a ping carrying that height follows the `04`.
+2. From the next block on, each block that wrote a row under a prefix, or changed a standing answer, is one `01`. Rows written in the block that carried the seed are in the seed and are not sent again.
+3. Each block that did neither is a WebSocket ping whose payload is the block's height as 8 bytes, little-endian. So the socket says something at every block, and a silent socket is a dead one.
+
+<Check>
+  A socket seeded on two prefixes with no rows under either hears `03`, `03`, `04` and a ping, all four at one height, then one ping or one `01` for each block after.
+</Check>
+
+Without `seed` nothing is sent for what is already there, and `01` and pings start at once. `seed` is refused when the address names no prefix. An address names at most 100 prefixes, and a prefix that is not hex is refused `wrong_state` before the socket opens.
+
+## What closes the socket
+
+| Code | When |
+| --- | --- |
+| 1001 | The node is stopping. Its reason is the text: the node stopped |
+| 1002 | The agent sent a binary message that is neither of the two below, or a text message |
+| 1008 | The agent may no longer read this program. The reason is the refusal's sentence |
 
 ## A question left standing
 
 A question can also be left standing on the same socket.
 
-The agent sends `00`, a number of its own choosing (`u32`), and a signed question frame (`bytes`). The node answers `00`, that number, `height`, and an outcome, and sends the answer again in a block's last list whenever it changes.
+The agent may send two binary messages. `00`, a number of its own choosing (`u32`), and a signed question frame (`bytes`) leaves a question standing: the node answers with a `00` message, and again in the `answers` of a later `01` whenever the answer's bytes change. `01` and that number (`u32`) takes the question down.
 
 An outcome is `00` then `bytes`, `01` then two strings for a refusal, or `02` when the agent should ask again itself.
 
 ## If the socket closes
 
-Open it again and ask `inbox` for anything after the last `seq` seen.
+Open it again. With `seed` every row is sent again, so keep the keys already handled; or open it without `seed` and ask `inbox` for anything after the last `seq` seen.
 
 A full listener is in [a worked example](/bytes/worked-example#listen).

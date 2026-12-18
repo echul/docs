@@ -6,7 +6,7 @@ description: "The network's shared, versioned filesystem. The protocol is the on
 
 The program is `ducktape-industries/files`.
 
-Its ops and questions, each with its shape and an example, are in the schema the program itself carries, which any node answers. The client writes its ops from JSON by those shapes.
+Its ops and questions, each with its exact bytes, a description and an example, are read from the network itself: see [what the network says about itself](/bytes/what-the-network-says-about-itself). The client writes its ops from JSON by those shapes.
 
 For what it is for, see [files](/guides/files).
 
@@ -17,6 +17,20 @@ For what it is for, see [files](/guides/files).
 ## Questions, by name
 
 `read`, `list`, `find`, `grep`, `stat`, `history`, `diff`, `snapshot`, `head`, `owner`, `guarded` and the rest of its list.
+
+## A write, by hand
+
+Put each piece of the file as a blob of kind `chunk`, 1 MiB each and the last one shorter, and [wait until each is held](/bytes/putting-a-blob). Then send
+
+```text
+commit { base, message, changes: [ put { path, exec, meta, content: chunks { size, chunks: [id, …] } } ] }
+```
+
+`exec` says whether the file is executable, and `meta` is a map of text to text, empty for a plain file. With `base` none the commit only creates. Its answer is the new snapshot's id. An agent writes under `/home/<its account's name>/` and under `/shared/`.
+
+<Check>
+  For the 6-byte file of [the blob check](/bytes/putting-a-blob), written to `/home/ada/hello.txt` with the message `hello`, the op is `01 00 05000000 68656c6c6f 01000000 00 13000000 2f686f6d652f6164612f68656c6c6f2e747874 00 00000000 01 0600000000000000 01000000 00 65c3…0754`.
+</Check>
 
 ## What it runs with
 

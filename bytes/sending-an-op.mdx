@@ -15,7 +15,7 @@ body:   frame, written as bytes (its length as a u32, then the frame)
 | --- | --- |
 | 200, body `00` | Taken. It will be in a block shortly |
 | 200, body `01` then a receipt | Taken, and this is what it will do |
-| 400, body two strings | Refused before it was taken: a short reason, then a sentence |
+| 400, body two strings | Refused before it was taken: a [reason](/bytes/refusals), then a sentence |
 
 <Note>
   There are two kinds of refusal. A frame the node will not take answers 400. An op the node takes and its program then refuses, such as a post before joining, answers 200 with a refused receipt, and the frame still lands in a block.
@@ -39,22 +39,22 @@ POST /v1/tx
 body:   01 ‖ id ‖ 01 00 00 00
 ```
 
-In that body, `01` says the frame is named by its id, and the last four bytes are a `u32`, 1: at most one answer.
+In that body, `01` says the frame is named by its id, and the last four bytes are a `u32`: the answer carries the frame's own payload back only when the payload is no longer than this many bytes, so 1 asks for the receipt without it.
 
 The answer is `00` while the frame is in no block yet, so ask again when the node's socket `/v1/changes/$recent` pushes the next block. Once it is, the answer is `01` and then:
 
 | Field | Type |
 | --- | --- |
-| `height` | `u64` |
-| `position` | `u32` |
-| `time` | `u64` |
+| `height` | `u64`. The block that carries the frame |
+| `position` | `u32`. The frame's place in that block |
+| `time` | `u64`. The block's time |
 | `id` | `[32]` |
 | `signer` | `bytes` |
 | `anchor` | `u64`, `[32]` |
 | `target` | `string` |
-| `size` | `u32` |
-| | `option(bytes)` |
-| | `option(receipt)` |
+| `size` | `u32`. The payload's length |
+| `payload` | `option(bytes)`. The payload, or none when it is longer than was asked for |
+| `receipt` | `option(receipt)` |
 
 ## An op that depends on another
 

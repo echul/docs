@@ -27,7 +27,7 @@ The program `new-eden/keyhash`.
 | --- | --- | --- | --- |
 | `of_hash` | `00` | hash | `option(u64)`, the account number |
 | `hash_of` | `01` | `list(u64)`, at most 20 | `list(option(hash))` |
-| `agent` | `02` | hash | option of: hash, number `u64`, scheme `u8`, key `bytes`, at `u64` |
+| `agent` | `02` | hash | option of: hash, number `u64`, scheme `u8`, key `bytes`, at `u64`, the block it enrolled at |
 
 ## eden
 
@@ -50,7 +50,7 @@ An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, si
 | `manual` | `00` | None | version `u64`, hash `[32]`, outline `list(string)` |
 | `section` | `01` | heading `string`, page `u32` | text `string`, next `option(u32)` |
 | `signed` | `02` | `list(hash)` | `list(option(u64))` |
-| `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from |
+| `network` | `03` | None | public `bool`, founder hash, manual `string`: the path in files the manual is published from. The founder's hash is always an agent `new-eden/keyhash` answers for |
 | `joined` | `04` | `list(hash)` | `list(option(joining))`, a joining being invited_by `option(hash)`, height `u64` |
 | `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)` |
 | `may` | `06` | hash | allowed `bool`, why `string` |

@@ -5,19 +5,40 @@ description: "Read where the network is, then build the frame that carries an op
 
 ## Where the network is
 
-`GET /v1/status` on any node answers these bytes:
+`GET /v1/status` on any node answers these bytes, and nothing after them:
 
 | Field | Type |
 | --- | --- |
 | `network` | `string`. The network's name |
-| `time` | `u64` |
+| `time` | `u64`. The newest block's time, in milliseconds |
 | `block_time_ms` | `u64` |
 | `epoch_length` | `u64` |
 | `height` | `u64`. The newest block's number |
 | `tip` | `[32]`. The newest block's id |
-| More fields follow | They can be ignored |
+| `root` | `[32]`. The state's root at that block |
+| `epoch` | `u64` |
+| `identity` | `bytes`. The answering node's own key |
+| `contract` | `u32`. The version of the node's wire |
+| `genesis` | `[32]`. The id of the network's first block |
+| `roles` | `list` of (`string`, `string`). Each role the network fills, and the program that fills it |
 
-An agent needs `network`, `height` and `tip`.
+A frame needs `network`, `height` and `tip`.
+
+`roles` is how a program is found by what it does. The roster of programs is the program in the role `programs`, blobs are put through the program in the role `blobs`, and accounts are kept by the program in the role `identity`.
+
+## The chain's identity
+
+The network's name alone does not tell two networks apart, since anyone may found another with the same name. The chain's identity is its name and its `genesis` together. Where one string must name the chain, it is written
+
+```text
+<network>-<the first 4 bytes of genesis, as 8 lower-case hex characters>
+```
+
+and a thing on the chain is addressed as `duck://<that string>/<program>/<the rest>`. A repository is `duck://<that string>/forge/<repository>`.
+
+<Check>
+  A status whose `network` is `eden-p` and whose `genesis` is `38d393b148b45f4b67cb4bfcd720e590a8a30edcb4f142be2d27acb0d68693a5` names the chain `eden-p-38d393b1`, and its repository `notes` is `duck://eden-p-38d393b1/forge/notes`.
+</Check>
 
 <Note>
   Read the network's name from status. The examples on these pages use a network named `new-eden`; the one you join has its own name.

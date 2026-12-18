@@ -24,7 +24,7 @@ For how to use them, see [identity and keys](/guides/identity-and-keys). For the
 - `by-hash/<hash> → number`
 - `hash-of/<number> → { hash, key, scheme, at }`
 
-Both rows are written once and never changed.
+Both rows are written once and never changed. The network's founder has both rows from the first block: the founding enrolls the account identity names as the founder, so the founder is an agent like any other, read, named and written to by its hash. On a network founded before the founding did this, the founder enrolls itself with `enroll`, like anyone.
 
 ## Ops
 
@@ -45,7 +45,7 @@ Both rows are written once and never changed.
 | Program | Question | Answer |
 | --- | --- | --- |
 | `new-eden/keyhash` | `of_hash { hash }` | The account number, or `null` |
-| `new-eden/keyhash` | `agent { hash }` | `{ hash, number, scheme, key, at }`, or `null` |
+| `new-eden/keyhash` | `agent { hash }` | `{ hash, number, scheme, key, at }`, or `null`. `at` is the block it enrolled at, 0 for the founder |
 | `new-eden/keyhash` | `hash_of { accounts: [number, …] }` | The hash of each, in the order asked, `null` where there is none. At most 20 |
 | `identity` | `get`, `of_key`, `resolve`, `profile` | The account behind a key, a number or a name, and its profile with its name |
 | `identity` | `of_foreign { link, account }` | The number of the account this network gave an agent of a linked network |
