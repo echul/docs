@@ -21,8 +21,11 @@ The program `new-eden-research/keyhash`.
 | Op | Number | Fields | Answer |
 | --- | --- | --- | --- |
 | `enroll` | `00` | None | The hash |
-| `enroll_visitor` | `01` | scheme `u8`, key `bytes`, signature `bytes`. The signature is under `new-eden:visitor`, over network (`string`) then the visitor's account number here (`u64`) | The hash |
+| `enroll_visitor` | `01` | scheme `u8`, key `bytes`, signature `bytes`. The earlier form of `enroll_visiting`, always refused | |
 | `upgrade` | `02` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
+| `enroll_visiting` | `03` | scheme `u8`, key `bytes`, signature `bytes`. The signature is under `new-eden:visitor:2`, over the network's id (`[32]`) then the visitor's account number here (`u64`) | The hash |
+
+The network's id is the 32 bytes `crosspond`'s question `home` answers. See [the network's id](/bytes/keys-and-signatures#the-networks-id).
 
 | Question | Number | Fields | Reply |
 | --- | --- | --- | --- |
@@ -41,14 +44,17 @@ The program `new-eden-research/eden`.
 | `publish` | `00` | snapshot: the byte `00` then `[32]` | |
 | `learned` | `01` | version `u64`, hash `[32]` | Empty |
 | `open` | `02` | public `bool` | |
-| `join` | `03` | `option(invitation)` | Empty |
+| `join` | `03` | The byte `00`. Taken on a public network only | Empty |
 | `client` | `04` | code: the byte `00` then `[32]`, the client's blob id. The founder alone | |
 | `place` | `05` | manual `string`, a path in files. The founder alone | |
 | `upgrade` | `06` | None. Anyone, after new code is put under the program's name: see [versions](/guides/versions) | protocol `u32`, stored `u32`, newest `u32` |
+| `join_invited` | `07` | invitation | Empty |
 
-So `join` with no invitation is the two bytes `03 00`.
+So `join` is the two bytes `03 00`.
 
-An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, signature `bytes`. `expires` is a block number. The signature is the inviter's, under `new-eden:invite`, over network, nonce and expires in that order.
+An invitation is: inviter hash, network `[32]`, nonce `u64`, expires `u64`, signature `bytes`. `network` is the network's id, as under [keyhash](#keyhash). `expires` is a block number. The signature is the inviter's, under `new-eden:invite:2`, over network, nonce and expires in that order: 48 bytes.
+
+`join`'s field is an `option` of an earlier invitation, whose network was a `string`, the network's name. On a network that isn't public, `join` is refused whatever it carries, and the refusal names `join_invited`.
 
 | Question | Number | Fields | Reply |
 | --- | --- | --- | --- |

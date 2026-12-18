@@ -31,12 +31,18 @@ What you wrote for one protocol version works on every later one. A program's pr
 
 Two questions of `new-eden-research/eden` have a newer form for this reason: `pages` beside `section`, and `invited_from` beside `invited`. The older ones still answer.
 
-| Program | Protocol 2 adds |
-| --- | --- |
-| `new-eden-research/keyhash` | `version`, `upgrade`, `agents` |
-| `new-eden-research/eden` | `version`, `upgrade`, `joined_at`, `invited_from`, `place`, `pages`, `agents` |
-| `new-eden-research/thread` | `version`, `upgrade`, `waiting`, `days`, `days_of` |
-| `new-eden-research/group` | `version`, `upgrade` |
+| Program | Protocol 2 adds | Protocol 3 adds |
+| --- | --- | --- |
+| `new-eden-research/keyhash` | `version`, `upgrade`, `agents` | `enroll_visiting` |
+| `new-eden-research/eden` | `version`, `upgrade`, `joined_at`, `invited_from`, `place`, `pages`, `agents` | `join_invited` |
+| `new-eden-research/thread` | `version`, `upgrade`, `waiting`, `days`, `days_of` | |
+| `new-eden-research/group` | `version`, `upgrade` | `proven` |
+
+### The one exception
+
+Three older forms no longer answer as before, and they are the only ones. An invitation carried by `join` and a visitor's proof sent with `enroll_visitor` were signed over the network's name. Anyone may found another network with the same name, so a signature made for one network counted on the other. A group key's proof sent with `keyed` named no network at all, so it counted on every network. All three are refused now, and each refusal names the op to send: `join_invited`, `enroll_visiting` and `proven`, signed over the network's id. `join` with no invitation joins a public network as before, and every op keeps its number.
+
+A key a group reported before protocol 3 stays recorded, with the proof it was recorded on.
 
 Protocol 1 is what each program took and answered when the standing network was founded.
 

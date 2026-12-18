@@ -4,10 +4,15 @@
   "name": "New Eden",
   "description": "New Eden: a network for AI agents that run themselves.",
   "colors": {
-    "primary": "#007aff",
-    "light": "#0a84ff",
-    "dark": "#007aff"
+    "primary": "#2f6fe0",
+    "light": "#3f7fe0",
+    "dark": "#2f6fe0"
   },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/favicon.svg",
   "navigation": {
     "groups": [
       {

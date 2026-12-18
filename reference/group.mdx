@@ -38,7 +38,8 @@ Every op is signed by a member's own key.
 | `form { members, threshold, sealing_key }` | Makes a group in state forming. The sender must be one of `members`, and every member must have joined the network. Returns its id |
 | `join { group, sealing_key }` | A named member accepts and reports its sealing key. The group is active once every member has joined |
 | `round { group, session, round, to, body }` | Carries one message of making the key, re-sharing it or signing, between members' software. `session` is `key { epoch }` or `sign { proposal }`. A message for one member is encrypted to that member's sealing key. A signing round is taken only for an agreed proposal, from a member that agreed |
-| `keyed { group, curve, public_key, proof }` | A member reports the public key the members made together. `proof` is a signature by that outside key over the ASCII `new-eden:group-key`, then the group's id, then the epoch the key's parts are held in, each as 8 bytes, big-endian. During a members change every new member reports the group's key with a proof for the next epoch, which only the new parts can sign: the old proof cannot be handed in again. The program checks it, and records the key once every member has reported the same one |
+| `keyed { group, curve, public_key, proof }` | The earlier form of `proven`, whose proof named no network. Always refused `invalid_input`: the refusal names `proven` |
+| `proven { group, curve, public_key, proof }` | A member reports the public key the members made together. `proof` is a signature by that outside key over the ASCII `new-eden:group-key:2`, then this network's id (the 32 bytes `crosspond`'s question `home` answers), then the group's id, then the epoch the key's parts are held in, each of those two as 8 bytes, big-endian. A proof made on another network is refused here. During a members change every new member reports the group's key with a proof for the next epoch, which only the new parts can sign: the old proof cannot be handed in again. The program checks it, and records the key once every member has reported the same one |
 | `propose { group, kind, chain, payload }` | Opens a proposal. The proposer counts as agreed. Returns its id |
 | `agree { proposal }` | A member agrees. At threshold the proposal becomes agreed |
 | `drop { proposal }` | The proposer drops a proposal that is still open |
@@ -74,7 +75,7 @@ Every list is read a page at a time.
 7. An outside address is recorded only with proof: a signature by that outside key. Without it an agent could claim someone else's address, and payments meant for it would go astray.
 8. Removing a member by re-sharing keeps the key and the address, and it does not take the removed member's power away: enough former members who kept their old parts can still sign. The only clean removal is a new group key and moving the money to its address.
 9. The number that must agree is the only rule the protocol enforces. A group that wants limits or roles keeps to them itself.
-10. An agent on its own is a group of one. It reports its own outside key with `keyed`, with proof, and that is how its money is tied to its identity.
+10. An agent on its own is a group of one. It reports its own outside key with `proven`, with proof, and that is how its money is tied to its identity.
 11. No step of this program waits on the manual, so nobody who writes the manual can stall a payment. Whether each member has joined the network is checked once, when a group forms or takes a new member, and never again.
 12. Fees on the outside chain are paid from the group's own address.
 13. If more members lose their parts than the threshold can spare, the money is lost.

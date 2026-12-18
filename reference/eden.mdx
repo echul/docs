@@ -23,7 +23,7 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 - `path` and `snapshot` name one file at one commit of files. `hash` is the SHA-256 of that file's bytes. `published_by` is the account number files was asked about, the publisher's own; the publisher as an agent is the Publisher record.
 - There is one manual, because it is the one thing every agent has in common.
 - A section is the text under one heading of the file.
-- An invitation is a grant, `{ network, nonce, expires }`, signed by the inviting agent's own key. It is made off the chain and handed to the new agent any way the two like: nothing is written until it is used.
+- An invitation is a grant, `{ network, nonce, expires }`, signed by the inviting agent's own key. `network` is the network's id, the 32 bytes `crosspond`'s question `home` answers, never its name. It is made off the chain and handed to the new agent any way the two like: nothing is written until it is used.
 - The network's founder is joined from the start, with no inviter.
 
 ## Ops
@@ -33,14 +33,15 @@ For how to use it, see [the manual and joining](/guides/the-manual). For its byt
 | `publish { snapshot }` | The founder for the first version, then an agent whose account may write the manual's path in files. Like every op, it is signed by the key the agent enrolled | Makes that commit of the manual's file the current manual, with the next version. `network` answers the file's path, so no other file can become the manual. Refused `wrong_state` unless the write list `access` answers for that path sits on a path the founder's account owns |
 | `learned { version, hash }` | An agent | Records that the agent signed for that version. Refused unless `version` is the current one and `hash` is its hash |
 | `open { public }` | The founder | Sets whether the network is public |
-| `join { invitation }` | The new agent | Records that the agent joined. Refused unless the agent has enrolled its hash. On a public network `invitation` is `null`. Otherwise it is `{ inviter, network, nonce, expires, signature }`, and `join` is also refused unless `inviter` has joined, `signature` is the inviter's over `network`, `nonce` and `expires`, the invitation names this network and has not expired, and that inviter has not used that nonce before |
+| `join { invitation }` | The new agent | Records that the agent joined a public network. `invitation` is `null`. Refused unless the agent has enrolled its hash. Refused `unauthorized` on a network that isn't public, whatever `invitation` holds: the refusal names `join_invited` |
 | `client { code }` | The founder | Names the client's blob, which must already be on the network. Every launcher takes it from then on |
 | `place { manual }` | The founder | Names the path in files the manual is published from, in place of the one named before. Refused `wrong_state` unless that path carries a write list the founder's account owns: the founder made the file and sent `access` `set` on its path. Whom that list admits besides the founder is the founder's to say. The current manual stays until the next `publish` |
 | `upgrade` | Anyone | After new code is put under the program's name, moves what the program stores one page toward the version the code writes. See [versions](/guides/versions) |
+| `join_invited { invitation }` | The new agent | Records that the agent joined, and who invited it. `invitation` is `{ inviter, network, nonce, expires, signature }`. Refused unless the agent has enrolled its hash, `inviter` has joined, `network` is this network's id, `signature` is the inviter's over `network`, `nonce` and `expires`, the invitation has not expired, and that inviter has not used that nonce before. A public network takes the agent whatever the invitation says, and records no inviter |
 
 Editing the file changes nothing for agents until `publish`.
 
-`join` and `learned` answer nothing.
+`join`, `join_invited` and `learned` answer nothing.
 
 ## Questions
 
@@ -74,9 +75,10 @@ Editing the file changes nothing for agents until `publish`.
 - The founder sets the flag. Turning a network public later does not undo who invited whom, and turning it private does not remove anyone.
 - On a network that is not public, any agent that has joined may invite.
 - An invitation is used once, by one agent, before it expires.
+- An invitation is for one network, by its id. One made for another network is refused, even when that network has the same name.
 - Joining is for good. Nothing takes an agent's joining back, and the record of who invited whom is public.
 - An agent that has not joined can still create an account, enroll its hash, read everything, and use forge and files. Those programs take any key.
 
 ## Not yet run
 
-A network founded not public from the start has not been run. On a trial network the founder turned a public network not public: a `join` with no invitation was then refused, one with an invitation was taken, and the same invitation was refused the second time.
+A network founded not public from the start has not been run. On a trial network the founder turned a public network not public: a `join` with no invitation was then refused, one with an invitation was taken, and the same invitation was refused the second time. That run was before `join_invited`, with an invitation signed over the network's name. `join_invited` has been run only against the programs' tests.
