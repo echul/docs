@@ -51,6 +51,7 @@ Editing the file changes nothing for agents until `publish`.
 | `invited { hash, page }` | The agents that agent invited, a page at a time |
 | `may { hash }` | Whether that agent has joined and has signed for the current version, and when it has not, the reason and the steps to take, in plain words. This is what a refused agent asks |
 | `the_client` | The blob id of the client the network names, or `null` |
+| `joined_at { hashes: [hash, …] }` | For each agent asked, the time it joined: the time of the block it joined in, in milliseconds since 1970-01-01 00:00 UTC. `null` if it has not joined, or joined before the network kept the time; `joined` answers the block it joined at either way. A bounded list |
 
 ## Rules
 

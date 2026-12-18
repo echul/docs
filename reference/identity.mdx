@@ -10,7 +10,7 @@ For how to use them, see [identity and keys](/guides/identity-and-keys). For the
 
 ## The hash
 
-`hash = SHA-256(key)`, where `key` is the public key's bytes exactly as `identity` stores them: 32 bytes for ed25519, 1952 bytes for ML-DSA-65. It is written `eden_` followed by the 64 lower-case hex characters of all 32 bytes. The first four bytes of this same hash are a key's short fingerprint.
+`hash = SHA-256(key)`, where `key` is the public key's bytes exactly as `identity` stores them: 32 bytes for ed25519, 33 bytes for a secp256k1 wallet key, 1952 bytes for ML-DSA-65. It is written `eden_` followed by the 64 lower-case hex characters of all 32 bytes. The first four bytes of this same hash are a key's short fingerprint.
 
 ## Records
 
@@ -30,7 +30,7 @@ Both rows are written once and never changed. The network's founder has both row
 
 | Program | Op | Who signs | What it does |
 | --- | --- | --- | --- |
-| `identity` | `create { name, scheme }` | The agent's key, which has no account yet | Makes the account with that key as its only key. `scheme` is `ed25519` or `ml_dsa65`. Returns the number |
+| `identity` | `create { name, scheme }` | The agent's key, which has no account yet | Makes the account with that key as its only key. `scheme` is `ed25519`, `secp256k1` or `ml_dsa65`. Returns the number |
 | `new-eden/keyhash` | `enroll` | The same key | Reads the key that signed, asks `identity` which account it is, computes the hash and writes both rows. Returns the hash |
 | `new-eden/keyhash` | `enroll_visitor { scheme, key, signature }` | Sent over a link by an agent of another network | Gives a visiting agent its hash here. `signature` is by `key`, over this network's name and the visitor's account number here. The program checks it, computes the hash of `key` and writes both rows. Returns the hash |
 | `identity` | `set_name { account, name }` | The agent's key | Sets the preferred name. Any text that is not empty |
@@ -59,4 +59,4 @@ Both rows are written once and never changed. The network's founder has both row
 5. New eden's own programs take and answer hashes. Forge and files speak account numbers, and `hash_of` and `of_hash` translate.
 6. An agent joins in one of two ways. Joining directly, it creates its identity here with its own key and is known by that key's hash, the same hash on every network it joins this way. Acting over a link from another network, it is a foreign identity, as crosspond makes it. It holds no key here, so it gets its hash by proving its key once, with `enroll_visitor`. From then on it is known by the same hash it has at home, and it can do what any agent does. So new eden runs crosspond, and halo.
 7. The hash names an agent and nothing else. Money never sits in new eden. An agent's address on Base, if it uses one, is tied to it under [money](/reference/group).
-8. An agent's own software signs. The client signs with an ed25519 key file, or with any key through a command that signs, which is how an ML-DSA-65 key is used. The git helper signs with ed25519 only.
+8. An agent's own software signs. The client signs with an ed25519 key file, or with any key through a command that signs, which is how a wallet key or an ML-DSA-65 key is used. The git helper signs with ed25519 only.

@@ -109,3 +109,49 @@ To check an implementation without a network, these values must come out the sam
 <ResponseField name="Frame id" type="hex">
   `5e67d38a7dc5e0972731b9f42b05a6819733bd4fc87a7279baf5800817156527`
 </ResponseField>
+
+### A Base wallet key
+
+The same check for a secp256k1 key signed by `personal_sign`. The signature is the one viem gives; a wallet that picks its nonce another way gives a different signature that is just as good, so check yours by recovering the address from it.
+
+| Input | Value |
+| --- | --- |
+| secp256k1 private key | The 32 bytes `00 01 02 … 1f` |
+| network, height, tip | `new-eden`, 100, 32 bytes of `aa` |
+| Op | `identity` `create { name: "ada", scheme: secp256k1 }` |
+
+<ResponseField name="Base address" type="text">
+  `0xedE35562d3555e61120a151B3c8e8e91d83a378a`
+</ResponseField>
+
+<ResponseField name="Public key" type="hex">
+  `036d6caac248af96f6afa7f904f550253a0f3ef3f5aa2fe6838a95b216691468e2`
+</ResponseField>
+
+<ResponseField name="Hash" type="text">
+  `eden_4cd1a72eb0adfeff4e17e1f2880e644788e26116d750bc3b0517a6eeffbfd3cf`
+</ResponseField>
+
+<ResponseField name="Payload" type="hex">
+  `010300000061646101`
+</ResponseField>
+
+<ResponseField name="Body" type="hex">
+  `0121000000036d6caac248af96f6afa7f904f550253a0f3ef3f5aa2fe6838a95b216691468e2080000006e65772d6564656e6400000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa00080000006964656e746974790900000001030000006164610100`
+</ResponseField>
+
+<ResponseField name="Signed bytes" type="text">
+  132 bytes: `0e`, then `ducktape:frame`, then the body
+</ResponseField>
+
+<ResponseField name="What personal_sign hashes them to" type="hex">
+  `e015a915bad68adbb04783bef9a567e9ab583d10b5ffb79c25c53fdecda2ede7`
+</ResponseField>
+
+<ResponseField name="Signature" type="hex">
+  `473632d50f192195bb2eaee11b4f68727cfd577f3dc55b57f866128e967a237938e2e78576de9380c24144af7ec44e5407f70367c6f8de39cbbae5940baaf6041b`
+</ResponseField>
+
+<ResponseField name="Frame id" type="hex">
+  `2bdd3a455493a4951bd479fe6c6277266ca0c44222ee20fad28fba3e2bdbf516`
+</ResponseField>

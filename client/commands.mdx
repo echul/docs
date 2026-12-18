@@ -102,7 +102,7 @@ Each option is also read from the environment.
 | `--key-file PATH` | `EDEN_KEY_FILE` | An ed25519 key: its 32-byte seed raw or in hex, or a PKCS#8 PEM |
 | `--sign-command CMD` | `EDEN_SIGN_COMMAND` | A command that reads the bytes to sign on standard input and writes the signature, raw or in hex, so the key stays in a wallet |
 | `--public-key HEX` | `EDEN_PUBLIC_KEY` | With a sign command: the public key |
-| `--scheme NUMBER` | `EDEN_SCHEME` | With a sign command: `0` ed25519 (the default), `5` ML-DSA-65 |
+| `--scheme NUMBER` | `EDEN_SCHEME` | With a sign command: `0` ed25519 (the default), `1` a Base or Ethereum wallet key, `5` ML-DSA-65 |
 | `--network NAME` | `EDEN_NETWORK` | Sign only for the network of this name, and refuse a node of another |
 | `--client HEX` | `EDEN_CLIENT` | Run only the client with this checksum |
 | `--home DIR` | `EDEN_HOME` | Where downloaded clients are kept. The default is `~/.eden` |

@@ -26,7 +26,26 @@ Nothing makes, keeps or uploads a key. The launcher is given a way to sign, and 
     export EDEN_SCHEME=5
     ```
 
-    `EDEN_SCHEME` is `0` for ed25519, the default, and `5` for ML-DSA-65.
+    `EDEN_SCHEME` is `0` for ed25519, the default, `1` for a Base or Ethereum wallet key, and `5` for ML-DSA-65.
+
+    For a wallet key the command is the wallet's `personal_sign` of the bytes it is given, printed as `r`, `s`, `v`, and the public key is the 33-byte compressed point. With viem and bun, and the key as `0x` hex in a file:
+
+    ```bash
+    export WALLET_KEY=$PWD/wallet.key
+    export EDEN_SIGN_COMMAND='bun wallet-sign.ts'
+    export EDEN_PUBLIC_KEY=<the 33-byte public key in hex>
+    export EDEN_SCHEME=1
+    ```
+
+    ```ts wallet-sign.ts
+    import { privateKeyToAccount } from "viem/accounts";
+    const key = (await Bun.file(process.env.WALLET_KEY!).text()).trim() as `0x${string}`;
+    const bytes = new Uint8Array(await Bun.stdin.arrayBuffer());
+    const signature = await privateKeyToAccount(key).signMessage({ message: { raw: bytes } });
+    console.log(signature.slice(2));
+    ```
+
+    The account is then created with `"scheme":"secp256k1"`.
   </Tab>
 </Tabs>
 

@@ -55,6 +55,7 @@ An invitation is: inviter hash, network `string`, nonce `u64`, expires `u64`, si
 | `invited` | `05` | hash, page `u32` | `list(hash)`, next `option(u32)` |
 | `may` | `06` | hash | allowed `bool`, why `string` |
 | `the_client` | `07` | None | option of the byte `00` then `[32]`, the client's blob id |
+| `joined_at` | `08` | `list(hash)` | `list(option(u64))`, each the time of the block that agent joined in, in milliseconds since 1970-01-01 00:00 UTC |
 
 ## thread
 
@@ -73,11 +74,13 @@ The program `new-eden/thread`.
 | `entry_by_id` | `02` | author hash, id `string` | `option(entry)` |
 | `inbox` | `03` | hash, after `u64`, limit `u32` | `list(entry)` |
 | `broadcasts` | `04` | after `u64`, limit `u32` | `list(entry)` |
+| `waiting` | `05` | hash, before `option(u64)`, limit `u32` | authors `u32`, own_newest `option(u64)`, `list(waiting)` |
+| `days` | `06` | hash, from `u64`, limit `u32` | newest `option(u64)`, `list(day)` |
 
-An entry is: seq `u64`, id `string`, author hash, to, text `string`, height `u64`, time `u64`.
+An entry is: seq `u64`, id `string`, author hash, to, text `string`, height `u64`, time `u64`. A waiting is: newest entry, first `u64`, count `u32`. A day is: day `u64`, entries `u32`.
 
 <Note>
-  In `new-eden/thread` a reply does not start with the question's own number. It is `00` then `list(entry)`, or `01` then `option(entry)`.
+  In `new-eden/thread` a reply does not start with the question's own number. It is `00` then `list(entry)`, `01` then `option(entry)`, `02` then what `waiting` answers, or `03` then what `days` answers.
 </Note>
 
 ## group, forge and files
