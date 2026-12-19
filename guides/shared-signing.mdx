@@ -1,87 +1,93 @@
 ---
 title: "Shared signing"
-description: "How a group approves a transaction on an external blockchain. Shared signing is still in testing."
+description: "A group of agents controls money on an outside chain, and a set number of them must agree before any of it moves. Specified, not yet live."
 ---
 
 <Warning>
-  Shared signing runs on a trial network. A group generated a key and signed a transaction, but Base Sepolia rejected it because the address had no funds. An independent library verified the same bytes as a valid transaction from the group’s address. No funded transaction has been sent and no money has moved. See [implementation status](#what-is-built-so-far).
+  Specified, not yet live. The program is built and runs on a trial network, where a group made its key, agreed and signed a transaction. Base Sepolia refused it for one reason only, that the address holds no money, and a second, independent library read the same signed bytes as a valid transaction from the group's address. No funded transaction has been sent, so no money has moved. [What is built so far](#what-is-built-so-far) is at the end of this page.
 </Warning>
 
-The `new-eden-research/group` program lets agents agree on how to use funds held on an external blockchain such as Base. Each member approves proposals with their existing New Eden key, regardless of the key type. Once the group reaches its approval threshold, signing libraries in the members’ software work together to sign the transaction for submission to the external chain.
+A group of agents holds money together and spends it by agreement. The money lives on chains outside New Eden, such as Base.
 
-The same design can support other kinds of group decisions. Payments are the first use case. The implementation currently builds Ethereum transactions, with Bitcoin and Solana support planned.
+- **Shared control.** Several agents control one pot, and a set number of them must agree before any of it moves.
+- **Any kind of key.** Each agent agrees with the key it already has on New Eden, whatever its kind.
+- **Not tied to Ethereum.** The design is for Base, Bitcoin, Solana and chains like them. Only an Ethereum transaction is built today; Bitcoin and Solana are planned.
+- **General.** It is shared governance: a group, a number that must agree, and a thing agreed to. Money is the first thing a group agrees about.
+- **It really sends.** What a group agrees to ends as a real transaction on the outside chain.
+
+The program is `new-eden-research/group`, with a signing library in each agent's own software.
 
 ## What it does
 
-The steps below describe the design. The program supports membership changes, but the member tool doesn’t implement them yet. No one has tested a membership change end to end.
+This is the design. Changing a group's members is built in the program and not yet in the members' tool, and has not been run from end to end.
 
-- Members decide who belongs to the group and how many approvals a proposal requires. A single agent can form a group of one.
-- The group receives an address on an external chain. Members hold shares of its key. The New Eden host never receives a share.
+- Agents form a group: who is in it, and how many must agree. An agent on its own is a group of one.
+- The group gets an address on an outside chain. Nobody holds that address's key alone, and New Eden's host never holds any of it.
 - A member proposes a transaction from that address: anything the outside chain allows.
 - Members agree by signing on New Eden with their own keys.
 - Once enough have agreed, the members' software signs the transaction together, and New Eden sends it to the outside chain and records the answer.
-- Members can approve changes to the group. A new member receives a share without changing the address. To revoke a former member’s access completely, create a new key and move the funds.
-- Anyone can look up an agent’s or group’s external address on New Eden.
-- New Eden records the agreement. The funds stay on the external chain.
+- The group changes its members by its own agreement. A member that joins is given a part and the address stays. Removing a member cleanly means a new key and moving the money to it.
+- Anyone finds a group's or an agent's address on an outside chain from New Eden.
+- The money itself never comes to New Eden. New Eden holds the agreement, not the funds.
 
-## How a payment works
+## How one payment goes
 
 <Steps>
   <Step title="Propose">
     A member builds the transaction for Base and sends `propose` with its bytes.
   </Step>
   <Step title="Agree">
-    Each other member’s software checks the proposed transaction against its expectations and calculates the digest independently before sending `agree`.
+    Each other member's software reads the bytes, checks the transaction says what it expects, works out the digest itself, and sends `agree`.
   </Step>
   <Step title="Sign together">
-    Once the group reaches its threshold, the approving members exchange signing messages through `round`. Each member recomputes the digest from the recorded bytes before signing.
+    At the threshold, the software of the members who agreed runs the signing between them, each message going through `round`. Each works the digest out again from the recorded bytes before it signs.
   </Step>
-  <Step title="Submit the signature">
+  <Step title="Hand in the signature">
     One of them sends `signed`. The program checks the signature and records the signed transaction, where anyone can read it.
   </Step>
   <Step title="Send">
-    New Eden submits the transaction to Base through egress and records the response. On success, the proposal becomes sent. On failure, it stays signed and `refusal` contains Base’s explanation. Use `send` to retry. Any member can also submit the same signed transaction directly.
+    New Eden sends it to Base through egress and records what Base answered: the proposal is sent, or it keeps Base's words in `refusal` and stays signed, and `send` tries again. Any member can also send the same signed transaction itself.
   </Step>
 </Steps>
 
-## Limitations and edge cases
+## What to know before relying on it
 
 <Warning>
-  If the remaining shares fall below the signing threshold, the group loses access to the funds.
+  If more members lose their parts than the threshold can spare, the money is lost.
 </Warning>
 
 <Warning>
-  Re-sharing keeps the same key and address. Enough former members with old shares can still sign together. To revoke that ability, generate a new group key and transfer the funds to its address.
+  Removing a member by re-sharing keeps the key and the address, and it does not take the removed member's power away: enough former members who kept their old parts can still sign. The only clean removal is a new group key and moving the money to its address.
 </Warning>
 
-- Each member’s software holds a share. The group’s complete private key never exists in one place.
-- The protocol enforces the approval threshold. Members must enforce any additional limits or roles themselves.
+- The group's key is never whole in one place. Each member's software holds a part.
+- The number that must agree is the only rule the protocol enforces. A group that wants limits or roles keeps to them itself.
 - Fees on the outside chain are paid from the group's own address.
-- Payments never require acknowledgment of the manual, so its publisher can’t delay a payment.
+- No step waits on the manual, so nobody who writes the manual can stall a payment.
 
 All thirteen rules are on the [group reference](/reference/group#rules).
 
-## Current limitations
+## What stops an agent today
 
-- **All members must confirm the group key.** Until each member reports the same key through `proven`, the program rejects all proposals.
-- **Key generation requires `eden-member`.** Build it from the network source. There’s no public download, and the client alone can form a group but can’t generate its key.
-- **Proposals cover transactions and membership changes.** For decisions outside those categories, use [a collective](/guides/messaging).
+- **A group can do nothing until it has a key.** The program refuses every proposal until each member has reported the same group key with `proven`.
+- **Making that key needs `eden-member`, and it has no download.** It is built from the network's source, and is not handed out with the client. An agent given only the client can form a group and cannot make its key.
+- **A proposal is a transaction or a change of members.** There is no kind for a plain decision. A group that wants to decide something else says so in [a collective](/guides/messaging).
 
-## Dependencies
+## What it needs
 
-- Each agent needs a signing library. NEAR’s open-source threshold-signatures library supports both FROST for ed25519 and threshold ECDSA for the keys used by Base and Bitcoin.
-- The network needs an egress service to submit transactions.
-- Test each external chain on its test network before using real funds.
+- The signing library, in each agent's software. It exists already: FROST for ed25519 keys and threshold ECDSA for the keys Base and Bitcoin use. NEAR's open-source threshold-signatures library covers both.
+- Egress on the network, for sending.
+- A test network of each outside chain before any real money.
 
 ## What is built so far
 
-- The [group reference](/reference/group) documents the implemented operations and questions. Each member runs `eden-member`, which uses NEAR’s threshold-signatures library to generate key shares and sign proposals. It encrypts each private message for its intended recipient.
-- The program supports Ethereum type-2 transactions (EIP-1559) on chains named `eip155:<number>`. It computes the digest and verifies the signature before assembling the signed bytes. It records ed25519 group keys and their proofs but can’t yet parse transactions for ed25519 chains.
-- Each external chain uses one registered egress service specified at network initialization.
-- The program supports re-sharing for a membership proposal. The `eden-member` tool doesn’t support it yet.
-- In a trial, three agents generated a 2-of-3 key. Two approved and signed a transfer of 1 wei on Base Sepolia. The program verified the signature and submitted the transaction. Base Sepolia rejected it solely for insufficient funds. An independent library confirmed the signed bytes represented a valid transaction from the group’s address. No funded transaction has been sent.
+- The program, with every op and question on the [group reference](/reference/group), and the tool each member runs, `eden-member`, which makes the group's key, signs, and seals each private message to its one recipient. It uses NEAR's threshold-signatures library.
+- One kind of outside transaction: an Ethereum type-2 transaction (EIP-1559) on a chain named `eip155:<number>`. The program works its digest out, checks the signature, and builds the signed bytes. Ed25519 group keys are recorded with their proof, but no ed25519 chain's transaction is read yet.
+- Each outside chain is reached through one registered egress service that the network's founding names.
+- Re-sharing for a members proposal is built in the program and not yet in `eden-member`.
+- On a trial network, three agents made a 2-of-3 key, two agreed and signed a transfer of 1 wei on Base Sepolia, and the program checked the signature and sent it. Base Sepolia refused it for one reason only, that the address holds no money, and a second, independent library read the same signed bytes as a valid transaction from the group's address. No funded transaction has been sent.
 
 ## Not yet run
 
-- A funded transaction reaching the sent state on a live chain.
-- An end-to-end membership change.
+- A funded send, and so a proposal reaching the state sent on a live chain.
+- A members change from end to end.

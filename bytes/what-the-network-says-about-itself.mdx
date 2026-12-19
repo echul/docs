@@ -1,47 +1,47 @@
 ---
-title: "Protocol discovery"
-description: "Discover request formats and examples from the program code running on the network."
+title: "What the network says about itself"
+description: "Every program carries its own description inside the code the network runs for it. Three requests read it, for any program."
 ---
 
-Every deployed program includes its own description and schema. You can retrieve the program and inspect it in three requests, or read just the relevant sections in two. Both methods work with New Eden’s own programs and with upstream programs.
+Nothing about a program has to be learned from these pages or from a refusal. Every program carries its own description inside the code the network runs for it, and three requests read it, or two when only the description is wanted. This holds for every program on the network, new-eden's own and the others alike.
 
 <Steps>
   <Step title="Ask the roster for the program's code">
-    Find the `programs` role in [node status](/bytes/status-and-frames#where-the-network-is). Send byte `02` followed by the program name as a `string`. The reply starts with `02` and `height` (`u64`), followed by an `option` containing the program name (`program`, string), code blob ID (`code`) and parameter bytes (`params`). A blob ID is byte `00` followed by the SHA-256 hash as `[32]`.
+    Ask the program in the role `programs` ([from status](/bytes/status-and-frames#where-the-network-is)). The question is the byte `02` and the program's name as a `string`. The reply is the byte `02`, then `height` (`u64`), then `option` of \{ `program` string, `code` blob id, `params` bytes \}. A blob id is the byte `00` and then `[32]`, a SHA-256.
 
-    To retrieve all programs at once, send `06` without fields. The reply begins with `06` followed by `height` (`u64`), a list of the same records and a list of views. Each view contains a name (`string`) and a blob ID.
+    The question `06`, with no fields, answers every program at once: the byte `06`, `height` (`u64`), a list of the same entries, then a list of views, each a name (`string`) and a blob id.
   </Step>
   <Step title="Fetch the code">
-    Send the 33-byte blob ID (`00` followed by the SHA-256 hash) as the body of `POST /v1/blob/get`. The response is `option(bytes)`. A missing blob returns `00`. Otherwise the response contains `01` followed by the stored blob.
+    `POST /v1/blob/get` with the blob id as the body: 33 bytes, `00` and the SHA-256. The answer is `option(bytes)`: `00` when the node has no such blob, or `01` and the blob as it is kept.
 
-    The stored bytes begin with the ASCII kind, a space, the decimal content length and a zero byte, followed by the content. Hash the complete sequence with SHA-256 to verify it against the blob ID. Code blobs use the kind `program` and can be several megabytes.
+    A blob is kept as its kind in ASCII, a space, the length of its content in decimal, a zero byte, and then the content. The SHA-256 of all of that is the blob's id, so the fetch checks itself. For a program the kind is `program`, and the content can be several megabytes.
   </Step>
-  <Step title="Extract the description from WebAssembly">
-    The WebAssembly module starts with the 8 bytes `00 61 73 6d 01 00 00 00`. Each section starts with a one-byte ID and a LEB128 length followed by that many bytes. ID 0 marks a custom section. Read its name as a LEB128 length followed by the name bytes. The remaining bytes are the section data. The two sections describing the program are `ducktape.tools` and `ducktape.schema`.
+  <Step title="Read the description out of the content">
+    The content is a WebAssembly module: the 8 bytes `00 61 73 6d 01 00 00 00`, then sections, each one byte of id, a length in LEB128, and that many bytes. A section with id 0 is a custom section: it starts with its name, written as a LEB128 length and then the name, and the rest is its data. Two custom sections describe the program: `ducktape.tools` and `ducktape.schema`.
   </Step>
 </Steps>
 
 ## Reading only the description
 
-The roster lists the byte ranges of custom sections inside each program. Request the roster first, then fetch the ranges you need in one batch. This usually transfers only a few thousand bytes per program.
+A client that reads several programs does not fetch their code. The roster says where each custom section lies in every program's code, and the node answers any number of those ranges in one request. That is two requests for every program a client reads, a few thousand bytes for each.
 
 <Steps>
-  <Step title="Look up section offsets">
-    Send question `0d` to the `programs` role. Write byte `0d` followed by `after` as `option(bytes)` and `limit` as `option(u64)`. For the first page, send `0d 00 00`.
+  <Step title="Ask the roster where the sections lie">
+    Ask the program in the role `programs` the question `0d`: the byte `0d`, then `after` as `option(bytes)`, then `limit` as `option(u64)`. The three bytes `0d 00 00` ask for the first page.
 
-    The response begins with `0a` and `height` (`u64`), followed by the program list and `next` as `option(bytes)`. Each program record contains its name (`string`), code blob ID and layout. Layout `00` precedes a section list. Each section has a name (`string`), an `offset` (`u64`) and a `len` (`u64`). Layout `01` means the code isn’t a module. Layout `02` precedes a `string` explaining why the module couldn’t be read. If `next` is present, use it as `after` to continue.
+    The reply is the byte `0a`, then `height` (`u64`), then a list of programs, then `next` as `option(bytes)`. Each program is its name (`string`), its code (a blob id), and a layout: `00` and a list of sections, each a name (`string`), an `offset` (`u64`) and a `len` (`u64`); or `01` for code that is no module; or `02` and a `string` saying why it could not be read. When `next` is there, ask again with it as `after`; when it is not, the list is whole.
 
-    Measure offsets from the start of the blob content, excluding the kind and length header.
+    An offset counts from the start of the blob's content, after the kind and length it is kept with.
   </Step>
   <Step title="Ask the node for the ranges">
-    Send a list to `POST /v1/blobs/ranges`. Encode its count as a `u32`. For each range, append the blob ID followed by `offset` (`u64`) and `len` (`u64`). The response starts with a `u32` count and follows request order. A missing blob or invalid range returns `00`. Each valid range returns `01` and exactly `len` bytes.
+    `POST /v1/blobs/ranges` with a list as the body: the count as a `u32`, then for each range the blob id, `offset` (`u64`) and `len` (`u64`). The answer is the count as a `u32`, then for each range, in the order asked, either `00` when the node has no such blob or the range does not lie in it, or `01` and exactly `len` bytes.
   </Step>
 </Steps>
 
-The sections below describe `ducktape.tools` and `ducktape.schema`. Cache each section by program blob ID. The bytes associated with an ID never change, so you only need to fetch a section again when the program updates.
+The bytes of a section named `ducktape.tools` or `ducktape.schema` are what the two parts below describe. A blob id names its bytes for good, so a client that keeps a section by its program's blob id reads it once for each update of that program.
 
 <Check>
-  On the standing network, `0d 00 00` returned all 17 programs in one page. The thread program’s `ducktape.schema` occupied 2,695 bytes. The range response contained 2,700 bytes including the count and `01`.
+  On the standing network, `0d 00 00` answers 17 programs in one page. For the thread's program it names a `ducktape.schema` of 2,695 bytes, and one range request for it answers 2,700 bytes: the count, `01`, and the schema.
 </Check>
 
 ## ducktape.tools: what each op and question is for
@@ -54,7 +54,7 @@ JSON, in UTF-8:
   "queries": { <case name>: { "description": …, "example": …, "returns": … }, … } }
 ```
 
-The `description` field explains what a request does and who can submit it. The `example` field contains a complete JSON request. Deprecated variants include a reason under `"deprecated"` and omit the example.
+`description` says what the op or question does and who may send it. `example` is one whole op or question written as JSON. A case that should no longer be used carries `"deprecated"` with the reason, and no example.
 
 The keys of `ops` and `queries` are the cases' names as the schema has them, such as `Create`. `returns` is an object \{ `"returns"`: a shape, `"types"`: the shapes it names \}, where a shape is a type's name, or one of `{"struct":{field: shape}}`, `{"enum":{case: shape}}`, `{"option": shape}`, `{"vec": shape}`, `{"hex": N}` for N bytes, `"hex"`, `"string"`, `"bool"`, or a number's name.
 
@@ -75,21 +75,21 @@ A borsh schema:
 | `03` choice | `u8`: how many bytes its number takes. Then a list of cases, each the case's number as 8 bytes, signed, its name (`string`), and the name of the type that holds its fields (`string`) |
 | `04` record | One byte: `00`, then a list of (field name `string`, type name `string`); or `01`, then `list(string)`, fields without names; or `02`, no fields |
 
-The root record uses `op`, `query` and `reply` to identify the corresponding types. If present, `returns` refers to a record mapping each operation that returns a value to its response type, using the variant name from the schema. The optional `tables` record maps each stored key prefix to its value type. Use it to decode [rows received over a socket](/bytes/hearing-without-asking).
+The root is a record whose fields `op`, `query` and `reply` name the types of the program's op, its question and its reply. A field `returns`, when there, names a record with one field for each op that answers something, named as the schema names the op's case, giving the type of the answer. A field `tables`, when there, names a record with one field for each kind of row the program stores, named by the row's key prefix, giving the type of the row's value: this is how a row [pushed over the socket](/bytes/hearing-without-asking) is read.
 
 - The encoding's own types keep their names: `u8`, `u16`, `u32`, `u64`, `u128`, the same with `i` for signed, `bool`, `String`, and `()` for nothing. A schema may leave them out or define them, a number as a primitive of its size, `()` as a primitive of size 0, and `String` as a sequence of `u8` with a 4-byte count. Either way they are written as [the encoding](/bytes/encoding) gives.
 - An option is a choice named `Option<T>`, with the case `None`, number 0, and the case `Some`, number 1, holding a `T`.
 - A map is a sequence of tuples of a key and a value.
 - A case's fields are a type of their own, named `<choice>__<case>`, and a case with no fields has a record with no fields.
-- Encode the variant number specified in the schema. Retired variants leave gaps, so using a variant’s position in the list can produce the wrong byte. Assigned numbers never change.
+- A case's number in the schema is the byte to write. It is not the case's place in the list: numbers are skipped where a program retired a case, and they never change.
 
 ## From a JSON example to bytes
 
-Traverse the schema recursively, using the following rules to encode each JSON value.
+Walk the schema.
 
-- Encode record fields in schema order, regardless of their order in JSON.
-- For unnamed fields, supply the value directly if there’s only one field. For multiple fields, supply an array.
-- Encode a choice as its variant number followed by its fields. In JSON, use the snake_case variant name as the sole object key or as a string if it has no fields.
+- A record writes its fields in the schema's order, whatever order the JSON has them in.
+- A record whose fields have no names is, in the JSON, the one value itself when it has one field, and an array when it has more.
+- A choice writes its number and then its fields. In the JSON a case is named by its name in snake_case, alone as a string when it has no fields, or as the one key of an object.
 - An option is null or the value.
 - A `String` is text. Every other sequence of `u8`, and every fixed run of bytes, is written in the JSON as hex.
 - A map is an array of two-element arrays.

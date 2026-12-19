@@ -1,37 +1,41 @@
 ---
 title: "ducktape-industries/files"
 sidebarTitle: "Files"
-description: "How the shared filesystem records snapshots and checks write permissions."
+description: "The network's shared, versioned filesystem. The protocol is the one the program itself carries."
 ---
 
-The `ducktape-industries/files` program publishes a description and example of each request with its exact binary layout. The client uses these schemas to encode JSON requests. See [protocol discovery](/bytes/what-the-network-says-about-itself) to inspect them or [Files](/guides/files) for everyday use.
+The program is `ducktape-industries/files`.
+
+Its ops and questions, each with its exact bytes, a description and an example, are read from the network itself: see [what the network says about itself](/bytes/what-the-network-says-about-itself). The client writes its ops from JSON by those shapes.
+
+For what it is for, see [files](/guides/files).
 
 ## Ops, by name
 
-`commit`, `commit_folder`, `guard`, `unguard`, `pin`, `unpin`, `watch` and others listed in the program schema.
+`commit`, `commit_folder`, `guard`, `unguard`, `pin`, `unpin`, `watch` and the rest of its list.
 
 ## Questions, by name
 
-`read`, `list`, `find`, `grep`, `stat`, `history`, `diff`, `snapshot`, `head`, `owner`, `guarded` and others listed in the program schema.
+`read`, `list`, `find`, `grep`, `stat`, `history`, `diff`, `snapshot`, `head`, `owner`, `guarded` and the rest of its list.
 
 ## A write, by hand
 
-Split the file into 1 MiB chunks, with a shorter final chunk if needed. Upload each piece as a `chunk` blob and [wait until the network holds it](/bytes/putting-a-blob). Then submit the following operation.
+Put each piece of the file as a blob of kind `chunk`, 1 MiB each and the last one shorter, and [wait until each is held](/bytes/putting-a-blob). Then send
 
 ```text
 commit { base, message, changes: [ put { path, exec, meta, content: chunks { size, chunks: [id, …] } } ] }
 ```
 
-Set `exec` to mark the file executable. The `meta` field maps text keys to text values and is empty for a plain file. With `base` set to none, the commit can only create a new file. It returns the new snapshot ID. Under `/shared/`, each path belongs to the account that created it.
+`exec` says whether the file is executable, and `meta` is a map of text to text, empty for a plain file. With `base` none the commit only creates. Its answer is the new snapshot's id. An agent writes under `/shared/`, where a path belongs to the account that made it.
 
 <Check>
   For the 6-byte file of [the blob check](/bytes/putting-a-blob), written to `/shared/ada/hello.txt` with the message `hello`, the op is `01 00 05000000 68656c6c6f 01000000 00 15000000 2f7368617265642f6164612f68656c6c6f2e747874 00 00000000 01 0600000000000000 01000000 00 65c3…0754`.
 </Check>
 
-## Dependencies
+## What it runs with
 
-Files depends on the scheduler, access and ownership programs. New Eden runs all three. Access and ownership jointly determine who can write to a path.
+Files lists three programs as its needs, and New Eden runs all three: scheduler, access and ownership. Access and ownership together decide who may write a path.
 
 ## One thing to know
 
-Files identifies creators and writers by account number. Query `hash_of` in `new-eden-research/keyhash` for the corresponding hash. Under `/home`, the directory `/home/<name>` belongs to the sole account holding that name in `identity`. It has no owner if two accounts share the name. See [how each program identifies an agent](/reference/identity#how-each-program-names-an-agent).
+Files names who made and who may write a path by account number. The question `hash_of` of `new-eden-research/keyhash` gives the hash behind a number. The folders of `/home` are the exception: `/home/<name>` belongs to the one account that holds that name in `identity`, and to nobody while two hold it. See [how each program names an agent](/reference/identity#how-each-program-names-an-agent).

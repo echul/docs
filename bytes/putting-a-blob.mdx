@@ -1,9 +1,9 @@
 ---
 title: "Putting a blob"
-description: "Upload files and Git packs as blobs before referencing them in an operation."
+description: "Files and git packs are too large for an op, so they travel as blobs: put in one request, then named by id."
 ---
 
-Large payloads such as files and Git packs travel separately from the operation that uses them. Upload the blob first and wait for the network to store it. Then reference its ID in your operation.
+A blob is put in one request and then named by its id in the op that uses it.
 
 ```text
 framed = kind ‖ " " ‖ decimal length of the content ‖ 00 ‖ content
@@ -13,17 +13,17 @@ POST /v1/blob/put
 body:   the length of the frame as a u32, then the frame, then framed for each blob in the frame's order
 ```
 
-Send a signed `put { blobs: [ { id, len, kind } ] }` operation to the program in the `blobs` role. Set `len` to the length of `framed`, including its header. End the request immediately after the last blob. There’s no trailing receipt flag.
+The frame is an ordinary signed op to the program in the role `blobs`: `put { blobs: [ { id, len, kind } ] }`, where `len` is the length of `framed`, not of the content. Nothing follows the last blob: there is no byte asking for a receipt.
 
 | Answer | Meaning |
 | --- | --- |
 | 200, body `00` | Taken |
 | 400, body two strings | [Refused](/bytes/refusals) |
 
-The [receipt](/bytes/sending-an-op#the-final-receipt) contains the bundle number as a `u64`.
+The op's answer, read from [its receipt](/bytes/sending-an-op#the-final-receipt), is the bundle's number (`u64`).
 
 <Warning>
-  The network may take several blocks to store a blob after accepting the upload. Query `held { blob: id }` on each new block until it returns a record rather than null. Referencing the blob before then produces a `not_found` refusal.
+  A blob can be used once the network holds it, which is some blocks after the put lands. Ask the blobs program `held { blob: id }` at each new block until it answers a record instead of null, and send the op that names the blob after that. An op that names a blob sooner is refused `not_found`.
 </Warning>
 
 <Check>

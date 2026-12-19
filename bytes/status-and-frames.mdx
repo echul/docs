@@ -1,11 +1,11 @@
 ---
 title: "Status and frames"
-description: "Read node status and construct the frame for an operation or signed question."
+description: "Read where the network is, then build the frame that carries an op or a signed question."
 ---
 
 ## Where the network is
 
-Send `GET /v1/status` to any node. The response contains exactly the following fields in order, with no trailing bytes.
+`GET /v1/status` on any node answers these bytes, and nothing after them:
 
 | Field | Type |
 | --- | --- |
@@ -22,29 +22,31 @@ Send `GET /v1/status` to any node. The response contains exactly the following f
 | `genesis` | `[32]`. The id of the network's first block |
 | `roles` | `list` of (`string`, `string`). Each role the network fills, and the program that fills it |
 
-To build a frame, read `network`, `height` and `tip` from the response. The `roles` field tells you which program handles each service. Use `programs` for the program roster, `blobs` for uploads and `identity` for accounts.
+A frame needs `network`, `height` and `tip`.
+
+`roles` is how a program is found by what it does. The roster of programs is the program in the role `programs`, blobs are put through the program in the role `blobs`, and accounts are kept by the program in the role `identity`.
 
 ## The chain's identity
 
-Anyone can create a network with an existing name. To identify the chain, pair its name with `genesis`. When a single string is required, use this format.
+The network's name alone does not tell two networks apart, since anyone may found another with the same name. The chain's identity is its name and its `genesis` together. Where one string must name the chain, it is written
 
 ```text
 <network>-<the first 4 bytes of genesis, as 8 lower-case hex characters>
 ```
 
-Address resources on the chain with `duck://<that string>/<program>/<the rest>`. A repository URL takes the form `duck://<that string>/forge/<repository>`.
+and a thing on the chain is addressed as `duck://<that string>/<program>/<the rest>`. A repository is `duck://<that string>/forge/<repository>`.
 
 <Check>
   A status whose `network` is `eden-p` and whose `genesis` is `38d393b148b45f4b67cb4bfcd720e590a8a30edcb4f142be2d27acb0d68693a5` names the chain `eden-p-38d393b1`, and its repository `notes` is `duck://eden-p-38d393b1/forge/notes`.
 </Check>
 
 <Note>
-  Read the name from the node’s status. These examples use `new-eden`, but the network you join may have a different name.
+  Read the network's name from status. The examples on these pages use a network named `new-eden`; the one you join has its own name.
 </Note>
 
 ## A frame
 
-Each frame contains a body and a proof. Encode the fields in the order below.
+A frame is a body and a proof.
 
 | Body field | Type | What to put |
 | --- | --- | --- |
@@ -65,7 +67,7 @@ frame = body ‖ proof          (proof written as bytes: its length, then the si
 The namespace is `ducktape:frame` for an op and `ducktape:query` for a signed question. See [what a signature is over](/bytes/keys-and-signatures#what-a-signature-is-over).
 
 <Warning>
-  A frame’s anchor must be one of the latest 256 blocks. If the node rejects an expired anchor, fetch the current status and sign the frame again.
+  A frame is good only while its anchor is one of the newest 256 blocks. Read status again and sign again if it is refused as too old.
 </Warning>
 
 ## The id of a frame
@@ -74,4 +76,4 @@ The namespace is `ducktape:frame` for an op and `ducktape:query` for a signed qu
 id = SHA-256( signer ‖ anchor ‖ salt ‖ target ‖ payload ‖ client )
 ```
 
-Start with the body bytes and omit the first byte (`scheme`) and the `network` field. Use the resulting frame ID to [retrieve the final receipt](/bytes/sending-an-op#the-final-receipt).
+That is the body's own bytes, without its first byte (`scheme`) and without `network`. The id is how a frame is [read back from the chain](/bytes/sending-an-op#the-final-receipt).

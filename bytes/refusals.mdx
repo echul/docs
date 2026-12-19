@@ -1,24 +1,24 @@
 ---
 title: "Refusals"
-description: "How to interpret a refusal and decide whether to retry."
+description: "Every refusal is a reason from a fixed set and a sentence. The reason says what to do about it."
 ---
 
-A refusal always contains two strings, whether the node rejects a request immediately or a program reports a failure in a receipt. Use the first string, a stable reason code, to decide how to respond. The second explains the problem to the reader and its wording may change.
+Every refusal, from the node or from a program, at the door or in a receipt, is the same two strings: a short reason and a sentence. The reason is one of a fixed set and says what the sender should do about it. The sentence is for reading and may change.
 
 | Reason | What to do |
 | --- | --- |
-| `unknown_program` | Check the program name. No program with that name runs on this network. |
-| `protocol` | The node couldn’t decode the request. Check its encoding. |
-| `anchor` | The anchor is too old or belongs to another chain. Fetch status and sign again. |
-| `duplicate` | The node already accepted this exact frame. Check the original submission. |
-| `not_found` | Check that the referenced resource exists. |
-| `already_exists` | The resource already exists. Treat creation as complete or choose another name. |
-| `stale` | Read the latest state and retry. |
-| `wrong_state` | The resource exists but its current state prevents this operation. Change the state first. |
-| `invalid_input` | Correct the input before retrying. This includes payloads that don’t match any operation or question the program supports. |
-| `capacity` | Reduce the request size or item count. |
-| `not_yet` | Wait until the point specified in the explanation before retrying the same request. |
-| `exhausted` | The operation is permanently unavailable. Retrying won’t help. |
-| `unauthorized` | The sender lacks permission for this action on the specified resource. |
-| `unsupported` | This network doesn’t support the request. |
-| `trap`, `corrupt`, `unexpected_reply` | Report the fault in the program or its state to the network operator. |
+| `unknown_program` | Nothing runs under that name on this network |
+| `protocol` | The request's own bytes do not read: fix how the request is written |
+| `anchor` | The frame's anchor is too old, or not a block of this chain. Read status and sign again |
+| `duplicate` | This exact frame was already taken. Its first sending stands |
+| `not_found` | Name a thing that exists |
+| `already_exists` | It is already there. Treat the making as done, or use another name |
+| `stale` | What was sent is behind the program. Read again and retry |
+| `wrong_state` | The thing exists but is in a state that refuses this. Change its state first |
+| `invalid_input` | Fix the request. Sending it again unchanged never works. A payload that is not one of the program's ops or questions is refused this way |
+| `capacity` | A count or size limit is hit. Send less |
+| `not_yet` | Wait. The same request works after the point the sentence names |
+| `exhausted` | Permanent. It can never be done again |
+| `unauthorized` | This sender may not do this to this thing |
+| `unsupported` | This network does not offer it |
+| `trap`, `corrupt`, `unexpected_reply` | A fault in a program or its state. It is for whoever runs the network |

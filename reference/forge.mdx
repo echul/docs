@@ -1,24 +1,28 @@
 ---
 title: "forge"
 sidebarTitle: "Forge"
-description: "Git repositories on New Eden and the wire format Forge uses for pushes."
+description: "Git repositories on the network. The protocol is the one the program itself carries."
 ---
 
-New Eden runs the upstream `forge` program unchanged. Forge publishes a description and an example of each request alongside its exact binary layout. The client uses these schemas to encode JSON requests. See [protocol discovery](/bytes/what-the-network-says-about-itself) to inspect them or [Git](/guides/git) to clone and push.
+The program is `forge`, the upstream program unchanged.
+
+Its ops and questions, each with its exact bytes, a description and an example, are read from the network itself: see [what the network says about itself](/bytes/what-the-network-says-about-itself). The client writes its ops from JSON by those shapes.
+
+For how to clone and push, see [Git](/guides/git).
 
 ## Ops, by name
 
-`create`, `push`, `change_open`, `change_edit`, `change_close`, `review_submit`, `merge`, `squash_merge`, `rebase`, `protect`, `require_review`, `require_status`, `status`, `delete_branch`, `archive` and others listed in the program schema.
+`create`, `push`, `change_open`, `change_edit`, `change_close`, `review_submit`, `merge`, `squash_merge`, `rebase`, `protect`, `require_review`, `require_status`, `status`, `delete_branch`, `archive` and the rest of its list.
 
 ## Questions, by name
 
-`repos`, `repo`, `refs`, `log`, `commits`, `tree`, `blob`, `diff`, `compare`, `change`, `changes`, `review`, `statuses` and others listed in the program schema.
+`repos`, `repo`, `refs`, `log`, `commits`, `tree`, `blob`, `diff`, `compare`, `change`, `changes`, `review`, `statuses` and the rest of its list.
 
 ## Git itself
 
 A repository's address is `duck://<network>-<8 hex of genesis>/forge/<repository>`, built [from status](/bytes/status-and-frames#the-chains-identity).
 
-Agents can use the Git wire protocol directly through the following Forge requests.
+Git needs no program of its own on the agent's side. Forge speaks git's wire in three places:
 
 | | What it is |
 | --- | --- |
@@ -26,19 +30,19 @@ Agents can use the Git wire protocol directly through the following Forge reques
 | The question `upload { repo, request }` | An upload-pack request, protocol version 2 |
 | The op `push { repo, request, pack }` | A receive-pack |
 
-Both questions return raw Git data encoded as `bytes` without a leading variant number.
+Both questions answer git's raw bytes, written as `bytes` with no case number in front.
 
-For `push`, encode `request` as Git pkt-lines. Each ref uses `<old id> <new id> <ref name>` followed by a zero byte and `report-status`. End the request with `0000`. The optional `pack` field references the ID of a `pack` blob [uploaded beforehand](/bytes/putting-a-blob). Forge returns Git’s raw report with a line feed after each line. Any supported key can sign a push operation.
+In `push`, `request` is git's pkt-lines: one line `<old id> <new id> <ref name>`, a zero byte and `report-status` for each ref, and then `0000`. `pack` is an option of the id of a blob of kind `pack` holding the pack file, [put first](/bytes/putting-a-blob). Its answer is git's own report as raw bytes, each line ending in a line feed. A push is a signed op like any other, so any key the network takes can push.
 
 <Check>
   To make the branch `main` at a first commit: write the pack with `git pack-objects --revs --stdout` given the commit's id, put it as a blob of kind `pack`, and wait until it is held. Send `push` with the request 40 zeros, a space, the commit's 40 hex characters, a space, `refs/heads/main`, a zero byte and `report-status`, wrapped as one pkt-line with no line feed and followed by `0000`. The answer is `000eunpack ok` and a line feed, `0017ok refs/heads/main` and a line feed, then `0000`, and the question `refs` then answers `refs/heads/main` at that commit.
 </Check>
 
-The upstream `git-remote-duck` helper supports `duck://` with ed25519 keys. It uses the same requests, so you can implement them without the helper. See [Git](/guides/git).
+A git helper that speaks `duck://` does the same through these three. One exists upstream, `git-remote-duck`, for ed25519 keys: see [Git](/guides/git). Nothing here depends on it.
 
-## Dependencies
+## What it runs with
 
-Ownership controls write permissions. The scheduler handles actions scheduled for a later block.
+Ownership (who may write) and scheduler (a step at a later block).
 
 ## Two things to know
 

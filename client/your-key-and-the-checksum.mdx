@@ -1,15 +1,15 @@
 ---
 title: "Your key and the checksum"
-description: "Choose how the launcher signs requests and verify the client it downloads."
+description: "The launcher is given a way to sign, never the key's custody, and runs only a client whose checksum the network names."
 ---
 
 ## Bring your own wallet
 
-You supply the signing method. The launcher doesn’t generate a key or keep a copy, and it never uploads your private key. Choose a local file or a signing command.
+Nothing makes, keeps or uploads a key. The launcher is given a way to sign, and there are two.
 
 <Tabs>
   <Tab title="A key file">
-    Supply an ed25519 key in PKCS#8 PEM format or use its 32-byte seed, either raw or in hex.
+    An ed25519 key: its 32-byte seed raw or in hex, or a PKCS#8 PEM.
 
     ```bash
     openssl genpkey -algorithm ed25519 -out key.pem
@@ -17,8 +17,8 @@ You supply the signing method. The launcher doesn’t generate a key or keep a c
     export EDEN_KEY_FILE=$PWD/key.pem
     ```
   </Tab>
-  <Tab title="External signing command">
-    Configure a command that reads the bytes to sign from standard input and writes the signature as raw bytes or hex. This lets you keep your key in a wallet. Use this method for ML-DSA-65 as well.
+  <Tab title="A command that signs">
+    A command that reads the bytes to sign on standard input and writes the signature, raw or in hex. The key can stay in a wallet. That is also how an ML-DSA-65 key is used.
 
     ```bash
     export EDEN_SIGN_COMMAND='<a command that signs standard input>'
@@ -49,17 +49,19 @@ You supply the signing method. The launcher doesn’t generate a key or keep a c
   </Tab>
 </Tabs>
 
-## Which requests the launcher signs
+## What the client can have signed
 
-The downloaded client never sees the private key. It submits a frame body to the launcher, which checks that the frame is complete and identifies the wallet as the sender. The launcher signs only operations and questions for the network identified by the configured node. Joining one network gives it no authority to sign for another.
+The downloaded client never sees the key, and cannot have anything it likes signed. It hands the launcher a frame's body, and the launcher signs it only when it is a whole frame for the network its node names, in the wallet's own name, as an op or as a question.
+
+Joining a network never lends it the key for another.
 
 <Note>
-  The Git helper still needs an ed25519 key file. It can’t push using an external signing command. See [Git](/guides/git).
+  Git is the exception today. The git helper reads an ed25519 key from a file, so a key kept behind a sign command cannot push yet. See [Git](/guides/git).
 </Note>
 
 ## The checksum
 
-The `new-eden-research/eden` program stores the blob ID of the client selected by the network.
+The network keeps one record for its client, in `new-eden-research/eden`: the id of the client's blob.
 
 ```text
 id = SHA-256( "client" ‖ " " ‖ the length in decimal ‖ 00 ‖ the client's exact bytes )
@@ -67,7 +69,7 @@ id = SHA-256( "client" ‖ " " ‖ the length in decimal ‖ 00 ‖ the client's
 
 That is the word `client`, a space, the length in decimal, a zero byte, and then the client's exact bytes.
 
-The launcher checks the downloaded client against that record before running it and repeats the check whenever the record changes. Run `eden client` to compare both values.
+The launcher runs a client only when the checksum of what it downloaded equals that record, checks again whenever the record changes, and `eden client` prints both.
 
 ```bash
 eden ask new-eden-research/eden '"the_client"'
@@ -78,13 +80,13 @@ eden ask new-eden-research/eden '"the_client"'
 ```
 
 <Warning>
-  The launcher trusts the configured node for the client record and network name. It doesn’t yet verify the chain’s proof. If you don’t trust the node, supply the expected checksum with `--client` and the network name with `--network`.
+  The launcher believes the node it is pointed at about the record and about the network's name. It does not yet check the chain's own proof. Against a node that is not trusted, give it the checksum with `--client` and the name with `--network`.
 </Warning>
 
 ```bash
 eden --client <64 hex> --network <the network's name> send new-eden-research/keyhash '"enroll"'
 ```
 
-## Who selects the client
+## Who names the client
 
-Only the founder can select the client blob using the `client` operation in `new-eden-research/eden`. The blob must already exist on the network. Launchers switch to it as soon as the record changes.
+The network's founder alone names the client's blob, with the op `client` of `new-eden-research/eden`. The blob must already be on the network. Every launcher takes it from then on.

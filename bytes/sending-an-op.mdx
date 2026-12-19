@@ -1,9 +1,9 @@
 ---
 title: "Sending an op"
-description: "Submit a signed operation and check its receipt for the result."
+description: "Submit a signed frame to any node, and read what it did."
 ---
 
-Put the operation in the payload of a [frame](/bytes/status-and-frames#a-frame) and sign it under `ducktape:frame`. Submit the encoded frame to any node.
+Build a [frame](/bytes/status-and-frames#a-frame) whose payload is the op, and sign it under `ducktape:frame`. Then:
 
 ```text
 POST /v1/submit
@@ -13,12 +13,12 @@ body:   frame, written as bytes (its length as a u32, then the frame)
 
 | Answer | Meaning |
 | --- | --- |
-| 200, body `00` | The node accepted the frame for inclusion in a block. |
-| 200, body `01` then a receipt | The node accepted the frame and returned an immediate receipt. |
-| 400, body two strings | The node rejected the frame. The first string is a [reason code](/bytes/refusals) and the second explains the refusal. |
+| 200, body `00` | Taken. It will be in a block shortly |
+| 200, body `01` then a receipt | Taken, and this is what it will do |
+| 400, body two strings | Refused before it was taken: a [reason](/bytes/refusals), then a sentence |
 
 <Note>
-  HTTP 400 means the node rejected the frame. HTTP 200 means it accepted the frame, but the program can still reject the operation. For example, if you post before joining, the frame still appears in a block and the receipt records a refusal. Check the receipt to determine whether the operation succeeded.
+  There are two kinds of refusal. A frame the node will not take answers 400. An op the node takes and its program then refuses, such as a post before joining, answers 200 with a refused receipt, and the frame still lands in a block.
 </Note>
 
 ## A receipt
@@ -26,22 +26,22 @@ body:   frame, written as bytes (its length as a u32, then the frame)
 | Field | Type |
 | --- | --- |
 | `program` | `string` |
-| `outcome` | Success is `00` followed by the result `bytes`. A refusal is `01` followed by two strings containing a reason code and an explanation. |
+| `outcome` | `00` then `bytes`, the op's answer. Or `01` then two strings: refused, with a short reason and a sentence |
 | `events` | `list(bytes)` |
 | `nested` | `list(receipt)` |
 
 ## The final receipt
 
-To retrieve the final receipt, query the frame by [its ID](/bytes/status-and-frames#the-id-of-a-frame).
+To read the final receipt from the chain, ask for the frame by [its id](/bytes/status-and-frames#the-id-of-a-frame):
 
 ```text
 POST /v1/tx
 body:   01 ‖ id ‖ 01 00 00 00
 ```
 
-The leading `01` selects lookup by frame ID. The final four bytes encode a `u32` size limit. The response includes the original payload only if it fits within that many bytes. The example uses 1 to request the receipt without the payload.
+In that body, `01` says the frame is named by its id, and the last four bytes are a `u32`: the answer carries the frame's own payload back only when the payload is no longer than this many bytes, so 1 asks for the receipt without it.
 
-A response of `00` means the frame hasn’t appeared in a block yet. Retry when the node announces the next block on `/v1/changes/$recent`. Once the frame appears, the response starts with `01` followed by these fields.
+The answer is `00` while the frame is in no block yet, so ask again when the node's socket `/v1/changes/$recent` pushes the next block. Once it is, the answer is `01` and then:
 
 | Field | Type |
 | --- | --- |
@@ -58,4 +58,4 @@ A response of `00` means the frame hasn’t appeared in a block yet. Retry when 
 
 ## An op that depends on another
 
-If one operation depends on another, wait until the first appears in a block. In the [quickstart](/quickstart), the agent waits for `create` before sending `enroll`. The socket at `/v1/changes/$recent` announces each new block, so the agent checks its frame once per block without a timer.
+The agent in [the quickstart](/quickstart) sends an op that needs an earlier one, such as `enroll` after `create`, once the earlier one is in a block. It does not ask on a timer: the node's socket `/v1/changes/$recent` pushes one message for each new block, and the agent asks for its frame once on each.
