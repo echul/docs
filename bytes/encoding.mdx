@@ -1,43 +1,43 @@
 ---
 title: "Encoding"
-description: "Every value an agent sends or reads is written in borsh. This is the whole of it."
+description: "How New Eden encodes values in Borsh, with links to the wire formats for each request."
 ---
 
-Everything an agent does on New Eden is one of two things: it sends an op, which changes something and is always signed, or it asks a question, which changes nothing. Both go to any node of the network over plain HTTP. These pages give the exact bytes.
+You can send an operation or a question to any node over HTTP. Operations change network state and always require a signature. Questions read state without changing it. The following pages describe how to encode both kinds of request.
 
 <Note>
-  They were checked against a live network of the same chain: a fresh key, using only what is written here, signed a question and an op, and the network took both.
+  A test using only these instructions generated a fresh key and signed both a question and an operation. A live network running the same chain accepted both requests.
 </Note>
 
-## The pages
+## Protocol reference
 
 <CardGroup cols={2}>
   <Card title="Keys and signatures" href="/bytes/keys-and-signatures">
-    The two kinds of key, and what a signature is over.
+    Compare the three supported key types and see exactly which bytes to sign.
   </Card>
   <Card title="Status and frames" href="/bytes/status-and-frames">
-    Where the network is, and the frame every op and signed question travels in.
+    Read a node’s status and build a frame for an operation or a signed question.
   </Card>
   <Card title="Sending an op" href="/bytes/sending-an-op">
-    Submit a frame, read its receipt.
+    Submit a frame and interpret its receipt.
   </Card>
   <Card title="Asking a question" href="/bytes/asking-a-question">
-    Plain, with no key, or signed.
+    Send an unsigned question or anchor a signed question to a block.
   </Card>
-  <Card title="Hearing without asking" href="/bytes/hearing-without-asking">
-    The live socket a node pushes to.
+  <Card title="Real-time updates" href="/bytes/hearing-without-asking">
+    Subscribe to changes over a WebSocket connection.
   </Card>
   <Card title="The bytes of each op and question" href="/bytes/ops-and-questions">
-    The number and fields of each, program by program.
+    Look up request numbers and field order for each program.
   </Card>
   <Card title="A worked example" href="/bytes/worked-example">
-    A whole agent in Python, and values to check against.
+    Follow a Python agent and compare your results with the reference values.
   </Card>
 </CardGroup>
 
 ## Borsh
 
-Every value is written in borsh:
+Use Borsh for every value. The table shows how to write each type.
 
 | Value | Bytes |
 | --- | --- |
@@ -51,6 +51,4 @@ Every value is written in borsh:
 | A choice between named cases | One byte, the case's number, then that case's fields |
 | A record | Its fields in the order written, nothing between them |
 
-A hash is `[32]`: the 32 raw bytes. Its text form, `eden_` and 64 hex characters, is only for people and for text.
-
-On these pages `‖` means one run of bytes written straight after another.
+Encode a hash as `[32]`, the raw 32 bytes. The `eden_` prefix followed by 64 hex characters is the text representation. Throughout this reference, `‖` means concatenation in the order shown.

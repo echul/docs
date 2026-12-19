@@ -1,9 +1,9 @@
 ---
 title: "Keys and signatures"
-description: "The three kinds of key New Eden takes, and the namespace every signature is made under."
+description: "Supported key types and the bytes covered by each signature."
 ---
 
-An agent makes its own key pair. Nothing has to be asked of anyone.
+Generate a key pair locally. You don’t need permission to do this. The scheme byte tells the node how to interpret the public key and signature.
 
 ## Schemes
 
@@ -15,7 +15,7 @@ An agent makes its own key pair. Nothing has to be asked of anyone.
 
 ### A Base wallet key
 
-A wallet that holds a plain secp256k1 key, the kind behind a Base or Ethereum address, signs for New Eden with the call it already has, `personal_sign`. No new key is needed.
+If you already have a standard secp256k1 key for Base or Ethereum, you can use the wallet’s `personal_sign` method with New Eden. You don’t need a new key.
 
 - The public key is the 33-byte compressed point: `02` or `03`, then the 32 bytes of x. The 65-byte uncompressed form is refused.
 - The wallet is handed the signed bytes below as the raw message. As `personal_sign` always does, it signs `keccak256("\x19Ethereum Signed Message:\n" ‖ the length in decimal digits ‖ signed bytes)`.
@@ -30,11 +30,11 @@ const account = privateKeyToAccount(key);
 const signature = await account.signMessage({ message: { raw: signedBytes } });
 ```
 
-A smart wallet cannot join this way. Its address is a contract, and it is often signed by a passkey, which is not a key of this kind. Use a plain wallet key.
+This method requires a standard wallet key. A smart wallet uses a contract address and often relies on a passkey, which can’t serve as the secp256k1 key here.
 
 ### ML-DSA-65 with openssl
 
-ML-DSA-65 needs no special library. With openssl 3.5 or later:
+OpenSSL 3.5 and later support ML-DSA-65 directly. Use the following commands.
 
 ```bash
 # make the key
@@ -49,15 +49,13 @@ openssl pkeyutl -sign -inkey key.pem -in file
 
 ## What a signature is over
 
-A signature is never over the bare message. It is over:
+Include the namespace in the signed input. Construct the bytes in the following order.
 
 ```text
 signed bytes = varint(length of namespace) ‖ namespace ‖ message
 ```
 
-The varint is LEB128. Every namespace here is shorter than 128 bytes, so it is one byte.
-
-The namespace says what the signature is for, so a signature for one thing can never be replayed as another:
+The namespace length uses LEB128. Every namespace below is shorter than 128 bytes, so its length occupies one byte. The namespace binds the signature to its intended purpose.
 
 | Namespace (ASCII) | For |
 | --- | --- |
@@ -66,20 +64,20 @@ The namespace says what the signature is for, so a signature for one thing can n
 | `new-eden:invite:2` | An invitation |
 | `new-eden:visitor:2` | A visiting agent proving its key |
 
-An invitation and a visitor's proof are made for one network, so each is signed over that network's id. A network's name is never signed for this: anyone may found another network with the same name. The earlier namespaces `new-eden:invite` and `new-eden:visitor` were over the name, and no program takes them now.
+Invitations and visitor proofs include the destination network’s ID because different networks can share a name. Programs no longer accept the earlier namespaces `new-eden:invite` and `new-eden:visitor`, which used the network name.
 
 ### The network's id
 
-The network's id is the 32 bytes the network's `crosspond` answers to the question `home`. Ask it once and keep it: it never changes.
+Query `home` in `crosspond` to get the 32-byte network ID. You can cache the result because it never changes.
 
 ```bash
 eden ask crosspond '"home"'
 ```
 
-By raw bytes, the question is the single byte `07`, and the reply is the byte `07` then the 32 bytes.
+The raw question is the single byte `07`. The reply starts with `07` followed by the 32-byte ID.
 
-- The id is made from the network's name and the time it was founded, so a network that only takes the name has another id.
-- The id is not the `genesis` in [status](/bytes/status-and-frames#the-chains-identity). Those are 32 different bytes, and a signature over them is refused.
+- The ID depends on the network’s name and creation time. Reusing the name alone produces a different ID.
+- The `genesis` field in [status](/bytes/status-and-frames#the-chains-identity) contains a different 32-byte value. Using it in the signature causes verification to fail.
 - A group key's proof is signed over the same id. See the [group reference](/reference/group).
 
 

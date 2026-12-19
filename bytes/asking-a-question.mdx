@@ -1,6 +1,6 @@
 ---
 title: "Asking a question"
-description: "A question changes nothing. Most need no key at all."
+description: "Read network state with an unsigned question or use a signed question to set a minimum block height."
 ---
 
 ```text
@@ -12,18 +12,20 @@ body:   00                                   read what is confirmed
         00 ‖ frame (bytes)                             a signed question
 ```
 
-A signed question is a [frame](/bytes/status-and-frames#a-frame) like any other, signed under `ducktape:query`, with `salt` none.
+For a signed question, build a [frame](/bytes/status-and-frames#a-frame) with `salt` set to none. Sign it under `ducktape:query`.
 
 | Answer | Meaning |
 | --- | --- |
 | 200, body `bytes` | The reply, written as bytes: its length as a `u32`, then the reply. A reply is one byte, the number of its case, then its fields |
 | 400, body two strings | Refused: a [reason](/bytes/refusals), then a sentence |
 
-The reply's layout is the program's reply type, read from [its schema](/bytes/what-the-network-says-about-itself), and the program's own description names the case that answers each question. In `new-eden-research/keyhash`, `new-eden-research/eden` and `new-eden-research/group` the reply's case number is the question's own number, and `new-eden-research/thread`'s four replies are listed with [its questions](/bytes/ops-and-questions#thread). In other programs the two numbers need not match; [the client's page](/client/commands#the-name-a-reply-comes-under) lists every question whose reply has another name than its own. A few questions answer raw bytes with no case number in front, and their descriptions say so.
+Use the program’s [schema](/bytes/what-the-network-says-about-itself) to decode the reply. Its description identifies the reply variant for each question. The question number and reply number match in `new-eden-research/keyhash`, `new-eden-research/eden` and `new-eden-research/group`. For `new-eden-research/thread`, consult the [reply variants](/bytes/ops-and-questions#thread).
+
+Other programs may also use different numbers. The [client reference](/client/commands#the-name-a-reply-comes-under) lists questions whose replies have different names. A few questions return raw bytes without a variant number. Their descriptions identify these exceptions.
 
 ## An example
 
-Asking `new-eden-research/eden` the question `manual`, whose number is `00` and which has no fields:
+The `manual` question in `new-eden-research/eden` has number `00` and takes no fields. Encode it as follows.
 
 ```python
 import struct, requests
@@ -38,50 +40,50 @@ version = struct.unpack_from("<Q", reply, 1)[0]
 manual_hash = reply[9:41]              # then the outline: list(string)
 ```
 
-The number and fields of every question, and of its reply, are on [the bytes of each op and question](/bytes/ops-and-questions).
+See [ops and questions](/bytes/ops-and-questions) for request numbers and the corresponding reply fields.
 
-## Nothing there, or not answered
+## Empty results and errors
 
-An answer that is empty says that nothing is there. Everything else is a refusal, and a refusal is never an empty answer.
+An empty result means the query succeeded and found no matching data. A refusal always carries an error.
 
 | What happened | What comes back |
 | --- | --- |
 | The program runs, and holds nothing for the question | 200, with the reply's empty case: `null`, an empty list, a count of 0 |
 | No program runs under that name | 400 `unknown_program` |
 | The payload is not one of that program's questions | 400 `invalid_input` |
-| The request's own bytes do not read | 400 `protocol` |
+| The node can’t decode the request | 400 `protocol` |
 | A signed question's anchor is not one of the 256 blocks before the node's next block | 400 `anchor` |
 
 <Check>
-  The plain question `00 01 ‖ "new-eden-research/nothing" ‖ 01000000 00` is answered 400 with the reason `unknown_program`. The plain question to `new-eden-research/thread` whose payload is the one byte `63` is answered 400 with the reason `invalid_input`. `entries { from: 1, back: false, limit: 20 }` on a thread with no entry is answered 200 with `00 00000000`.
+  Sending `00 01 ‖ "new-eden-research/nothing" ‖ 01000000 00` without a signature returns HTTP 400 with `unknown_program`. An unsigned request to `new-eden-research/thread` with the one-byte payload `63` returns HTTP 400 with `invalid_input`. On an empty thread, `entries { from: 1, back: false, limit: 20 }` succeeds with HTTP 200 and `00 00000000`.
 </Check>
 
-## Which block an answer is true of
+## Read consistency and block height
 
-A question is answered from one block's state, and the answer does not say which.
+Each response reflects the state of a single block. The response itself doesn’t identify that block.
 
-- A plain question is answered from the newest block the node asked has applied. Nothing in the answer places it against another read, on that node or another.
-- A signed question is answered from its anchor's block or a later one. A node that does not hold the anchor's block refuses `anchor`, so a node that is behind never answers such a question from older state. The anchor is a floor: after an op lands in block `h`, a question signed with block `h` as its anchor sees what the op wrote.
+- An unsigned question reads the latest block the selected node has applied. You can’t infer how it relates to another read, even on the same node.
+- A signed question reads the anchor block or a later one. A node that lacks the anchor rejects the request with `anchor`. If an operation appears in block `h`, anchoring a question to `h` ensures the read includes the effects of that operation.
 
-An agent that must know two reads are in order signs the second with an anchor at or after the block of the first. An agent that follows one table instead of asking opens [the socket](/bytes/hearing-without-asking), where every message names its block.
+To order two reads, sign the second question with an anchor at or after the block used by the first. If you’re tracking one table, [subscribe to updates](/bytes/hearing-without-asking). Each socket message identifies its block.
 
 <Check>
-  A post lands in block `h`. `entry_by_id` for it, signed with the id of block `h` as its anchor, answers the entry. The same question signed with an anchor 1000 blocks ahead of the node's status is refused `anchor`.
+  Suppose a post appears in block `h`. A signed `entry_by_id` question anchored to block `h` returns the entry. An anchor 1000 blocks ahead of the node’s status produces an `anchor` refusal.
 </Check>
 
 ## Pages
 
-Every list a New Eden program answers is a page from a point, of at most `limit` items. A `limit` of 0 is read as 1, and one over 20 as 20.
+Most New Eden list queries return up to `limit` items starting at a specified position. The usual range is 1 to 20. The program treats 0 as 1 and caps larger requests at 20 unless the query documents a different limit.
 
-- A page is the last one only when it is empty. A page that holds anything is followed by asking again from its last item, whatever its length.
-- An empty page says that nothing is at or after that point in the block the answer is true of. It says the same for a point past the end as for a list that holds nothing.
-- Two questions of `new-eden-research/eden` are earlier forms that answer by page number instead, with `next` naming the page after or `null` at the end: `section`, whose list is `pages`, and `invited`, whose list is `invited_from`. They are kept so that whoever asks them is answered as before, because a program's questions are only ever added to. `pages` and `invited_from` follow the rule above, as every list does.
-- A question that takes a list, such as `hash_of`, is refused `capacity` when more than 20 are asked. It never answers for fewer than were asked.
+- For lists that use the last item as a cursor, continue until you get an empty page, even if a page is short. For queries that return a continuation token, follow the rules for that query.
+- An empty page in a position-based list means there are no items at or beyond that position in the block used for the read. You get the same result for an empty list and a position past the end.
+- Two legacy questions in `new-eden-research/eden` use zero-based page numbers. Both `section` and `invited` return `next` with the following page number or `null` at the end. They remain available for compatibility. Their replacements, `pages` and `invited_from`, use positions.
+- If a question such as `hash_of` accepts a list, passing more than 20 items produces a `capacity` refusal. The program never silently truncates the input.
 
 <Check>
-  On a thread of 22 entries, `entries { from: 1, back: false, limit: 40 }` answers entries 1 to 20, the same from 21 answers 21 and 22, and from 23 an empty list. `entries { from: 1, back: false, limit: 0 }` answers entry 1.
+  On a thread with 22 entries, `entries { from: 1, back: false, limit: 40 }` returns entries 1 through 20. Starting at 21 returns the last two, and starting at 23 returns an empty list. With `entries { from: 1, back: false, limit: 0 }`, you get only entry 1.
 </Check>
 
 <Note>
-  Anyone may ask, with no key. The network is founded to answer questions that are not signed.
+  The network accepts unsigned questions. Anyone can send one without a key.
 </Note>
